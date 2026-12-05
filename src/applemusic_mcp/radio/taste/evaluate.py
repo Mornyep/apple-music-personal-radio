@@ -2,9 +2,13 @@
 ranked their songs.
 
 For every edition that was on air and has been replaced since, each method scores
-the edition's songs from the history as it stood when the edition went out
-(``History.as_of(published_at)``), and the scores are compared with what happened
-while the edition was on air.
+the edition's songs from the history as it stood when the edition was drafted
+(``History.as_of(cut)``, ``cut`` = the edition's ``created_at``, or its
+``published_at`` if that is earlier), and the scores are compared with what happened
+while the edition was on air. Not ``published_at`` alone: publishing adds the
+edition's new songs to the library first, so a history cut there already shows
+them "in the library, never played" — which the briefing did not know, and which
+gives away which songs the DJ picked.
 
 Labels (``LABEL_RULE``, a cascade model)
     What happened to each song is ``report.results`` — the radio's own reading of
@@ -39,9 +43,13 @@ Metric
     moments. The 95 % interval is a percentile bootstrap over editions
     (``RESAMPLES`` draws of the editions with replacement; the same draws for every
     method). Two groups: ``all`` songs, and ``new`` — songs never played before the
-    edition went out (``SongFacts.heard``). A group with fewer than
-    ``MIN_POSITIVES`` positives, ``MIN_NEGATIVES`` negatives or ``MIN_EDITIONS``
-    editions is reported as ``insufficient_data`` with counts only.
+    cut (``SongFacts.heard``). Only editions with both a positive and a negative
+    in the group give pairs (``informative_editions``). A group with fewer than
+    ``MIN_POSITIVES`` positives, ``MIN_NEGATIVES`` negatives, ``MIN_PAIRS`` pairs or
+    ``MIN_EDITIONS`` informative editions is reported as ``insufficient_data`` with
+    counts only. ``tied_share`` is the share of pairs a method scored the same; a
+    method that ties every pair (``play_count`` on never-played songs) is reported
+    as ``constant_scores`` instead of a meaningless 0.5.
 
 The report holds numbers, method names and fixed words only: no song, artist,
 playlist or edition, no id and no date — the dates only as the number of days the
@@ -58,6 +66,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from .. import editions, feedback, report
+from ..store import iso
 from . import registry
 from .history import History, Song
 
@@ -66,7 +75,8 @@ LABEL_RULE = "cascade-listening-run/1"
 MIN_ON_AIR_HOURS = 1
 MAX_ON_AIR_DAYS = 7
 MIN_POSITIVES = MIN_NEGATIVES = 10
-MIN_EDITIONS = 5
+MIN_EDITIONS = 5  # informative ones: with at least one (positive, negative) pair
+MIN_PAIRS = 30
 RESAMPLES = 2000
 GROUPS = ("all", "new")
 _FORMAT = "%Y-%m-%dT%H:%M:%SZ"
@@ -80,6 +90,7 @@ class Case:
 
     edition: int
     published_at: str
+    cut: str  # what the history may show: up to (not including) this moment
     songs: list
     labels: dict = field(default_factory=dict)  # song id -> 0 / 1
 
@@ -174,7 +185,8 @@ def cases(store) -> tuple:
             slots["missing"] += len(ids_in_order)
             continue
         count["used"] += 1
-        case = Case(edition["id"], start, [])
+        drafted = iso(edition.get("created_at"))
+        case = Case(edition["id"], start, min(filter(None, [drafted, start])), [])
         first, last = run["first"], run["last"]
         slots["missing"] += len(ids_in_order) - (last - first + 1)
         for position, cid in enumerate(ids_in_order, 1):
@@ -214,11 +226,13 @@ def _scores(method, snapshot, songs, rng) -> list:
 
 
 def _pairs(scores: dict, labels: dict) -> tuple:
-    """(wins, pairs) over the (positive, negative) pairs of one edition."""
+    """(wins, pairs, ties) over the (positive, negative) pairs of one edition; a tie
+    is half a win."""
     positive = [scores[s] for s, y in labels.items() if y]
     negative = [scores[s] for s, y in labels.items() if not y]
-    wins = sum(1.0 if a > b else 0.5 if a == b else 0.0 for a in positive for b in negative)
-    return wins, len(positive) * len(negative)
+    ties = sum(1 for a in positive for b in negative if a == b)
+    wins = sum(1 for a in positive for b in negative if a > b) + 0.5 * ties
+    return wins, len(positive) * len(negative), ties
 
 
 def _percentile(ordered: list, q: float) -> float:
@@ -247,7 +261,7 @@ def evaluate(
     # per group, per edition: {"labels": {...}, "scores": {method: {song: score}}}
     rows: dict = {g: [] for g in GROUPS}
     for case in found:
-        snapshot = history.as_of(case.published_at)
+        snapshot = history.as_of(case.cut)
         new = {s.id for s in case.songs if s.id in case.labels and not snapshot.facts(s).heard}
         scored: dict = {}
         for name in methods:
@@ -281,7 +295,8 @@ def evaluate(
         "thresholds": {
             "min_positives": MIN_POSITIVES,
             "min_negatives": MIN_NEGATIVES,
-            "min_editions": MIN_EDITIONS,
+            "min_informative_editions": MIN_EDITIONS,
+            "min_pairs": MIN_PAIRS,
             "min_on_air_hours": MIN_ON_AIR_HOURS,
             "max_on_air_days": MAX_ON_AIR_DAYS,
         },
@@ -294,11 +309,16 @@ def _group(rows: list, methods: list, errors: dict, seed: str, resamples: int) -
     positives = sum(sum(r["labels"].values()) for r in rows)
     samples = sum(len(r["labels"]) for r in rows)
     stamps = sorted(r["published_at"] for r in rows)
+    sizes = [(sum(r["labels"].values()), len(r["labels"])) for r in rows]
+    pairs = sum(p * (n - p) for p, n in sizes)
+    informative = sum(1 for p, n in sizes if 0 < p < n)
     out = {
         "samples": samples,
         "positives": positives,
         "negatives": samples - positives,
         "editions": len(rows),
+        "informative_editions": informative,
+        "pairs": pairs,
         "span_days": (
             round((_time(stamps[-1]) - _time(stamps[0])).total_seconds() / 86400) if stamps else 0
         ),
@@ -306,7 +326,8 @@ def _group(rows: list, methods: list, errors: dict, seed: str, resamples: int) -
     enough = (
         positives >= MIN_POSITIVES
         and samples - positives >= MIN_NEGATIVES
-        and len(rows) >= MIN_EDITIONS
+        and informative >= MIN_EDITIONS
+        and pairs >= MIN_PAIRS
     )
     out["status"] = "ok" if enough else "insufficient_data"
     rng = random.Random(f"{seed}/bootstrap")
@@ -316,12 +337,17 @@ def _group(rows: list, methods: list, errors: dict, seed: str, resamples: int) -
         if name in errors:
             per_method[name] = {"status": "error", "error": errors[name]}
             continue
-        per_edition = [_pairs(r["scores"][name], r["labels"]) for r in rows]
-        pairs = sum(p for _, p in per_edition)
-        if not enough or not pairs:
-            per_method[name] = {"auc": None, "ci95": None, "pairs": pairs}
+        if not enough:
+            per_method[name] = {"auc": None, "ci95": None}
             continue
-        point = sum(w for w, _ in per_edition) / pairs
+        per_edition = [_pairs(r["scores"][name], r["labels"]) for r in rows]
+        tied = sum(t for _, _, t in per_edition) / pairs
+        if tied == 1:
+            per_method[name] = {
+                "status": "constant_scores", "auc": None, "ci95": None, "tied_share": 1.0,
+            }  # fmt: skip
+            continue
+        point = sum(w for w, _, _ in per_edition) / pairs
         values = []
         for draw in draws:
             w = sum(per_edition[i][0] for i in draw)
@@ -334,6 +360,6 @@ def _group(rows: list, methods: list, errors: dict, seed: str, resamples: int) -
             if len(values) >= resamples / 2
             else None
         )
-        per_method[name] = {"auc": round(point, 3), "ci95": ci, "pairs": pairs}
+        per_method[name] = {"auc": round(point, 3), "ci95": ci, "tied_share": round(tied, 3)}
     out["methods"] = per_method
     return out

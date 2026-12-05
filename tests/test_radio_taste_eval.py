@@ -147,16 +147,16 @@ def test_the_same_song_under_another_id_on_air_elsewhere_is_concurrent_too(store
 # ------------------------------------------------------------------ scoring
 
 
-def season(store, editions_count=6, theme="commute"):
+def season(store, editions_count=6, theme="commute", before=20):
     """Back-to-back editions of one show, eight songs each. The songs at positions
-    1, 3, 5 and 6 were played 20 times before and are heard; the new ones at 2 and 4
-    are passed over; 7 and 8 come after the run."""
+    1, 3, 5 and 6 were played ``before`` times before and are heard; the new ones at
+    2 and 4 are passed over; 7 and 8 come after the run."""
     out = []
     for e in range(editions_count):
         base = 1000 + 100 * e
         ids = [base + i for i in range(1, 9)]
         heard_ids = [ids[0], ids[2], ids[4], ids[5]]  # positions 1, 3, 5, 6
-        songs(store, ids, plays=lambda cid, h=heard_ids: 21 if cid in h else 0)
+        songs(store, ids, plays=lambda cid, h=heard_ids: before + 1 if cid in h else 0)
         out.append(on_air(store, theme, f"2026-11-{12 + e:02d}", ids, stamp(24 * e)))
         for k, cid in enumerate(heard_ids):
             heard(store, cid, stamp(24 * e + 1 + k))
@@ -168,22 +168,47 @@ def test_a_full_report_with_enough_data(store):
     season(store)
     result = evaluate.evaluate(store, ["play_count", "artist_beta"], resamples=200)
     group = result["groups"]["all"]
-    assert group["status"] == "ok" and group["editions"] == 6
+    assert group["status"] == "ok" and group["editions"] == group["informative_editions"] == 6
     assert group["positives"] == 24 and group["negatives"] == 12 and group["span_days"] == 5
+    assert group["pairs"] == 48
     plays = group["methods"]["play_count"]
-    assert plays["auc"] == 1.0 and plays["ci95"] == [1.0, 1.0] and plays["pairs"] == 48
-    # never-played songs at publish time: only the passed-over ones here
+    assert plays == {"auc": 1.0, "ci95": [1.0, 1.0], "tied_share": 0.0}
+    # never-played songs at the cut: only the passed-over ones here
     assert result["groups"]["new"]["positives"] == 0
     assert result["groups"]["new"]["status"] == "insufficient_data"
-    assert result["groups"]["new"]["methods"]["play_count"]["auc"] is None
+    assert result["groups"]["new"]["methods"]["play_count"] == {"auc": None, "ci95": None}
     assert result["schema"] == evaluate.SCHEMA
 
 
 def test_too_little_data_says_so_instead_of_a_number(store):
     season(store, editions_count=2)
     group = evaluate.evaluate(store, ["play_count"], resamples=50)["groups"]["all"]
-    assert group["status"] == "insufficient_data"
-    assert group["methods"]["play_count"] == {"auc": None, "ci95": None, "pairs": 16}
+    assert group["status"] == "insufficient_data" and group["pairs"] == 16
+    assert group["methods"]["play_count"] == {"auc": None, "ci95": None}
+
+
+def test_editions_without_pairs_do_not_count_towards_enough_data(store):
+    season(store, editions_count=2)  # the only editions with both outcomes
+    for e in range(8):  # eight more where everything in the run was heard
+        ids = [3000 + 10 * e + i for i in range(1, 5)]
+        songs(store, ids, plays=lambda cid: 1)
+        on_air(store, "night", f"2026-12-{e + 1:02d}", ids, stamp(24 * (20 + e)))
+        for k, cid in enumerate(ids):
+            heard(store, cid, stamp(24 * (20 + e) + 1 + k))
+    on_air(store, "night", "2026-12-28", [999], stamp(24 * 30))
+    group = evaluate.evaluate(store, ["play_count"], resamples=20)["groups"]["all"]
+    assert group["editions"] == 10 and group["positives"] >= 10 and group["negatives"] < 10
+    assert group["informative_editions"] == 2 and group["status"] == "insufficient_data"
+
+
+def test_a_method_that_ties_every_pair_gives_no_number(store):
+    season(store, before=0)  # nobody had played any of these songs: play_count is 0 for all
+    result = evaluate.evaluate(store, ["play_count"], resamples=20)
+    for group in ("all", "new"):
+        assert result["groups"][group]["status"] == "ok"
+        assert result["groups"][group]["methods"]["play_count"] == {
+            "status": "constant_scores", "auc": None, "ci95": None, "tied_share": 1.0,
+        }  # fmt: skip
 
 
 @pytest.fixture
@@ -216,12 +241,39 @@ def test_a_method_sees_only_what_happened_before_the_edition_went_out(store, scr
     with store.read() as db:
         starts = [db.execute("SELECT published_at FROM editions WHERE id=?", (i,)).fetchone()[0]
                   for i in published]  # fmt: skip
-    assert [s[0] for s in seen] == starts
+    assert [s[0] for s in seen] == starts  # drafted "now", after these test publications
     for as_of, latest, plays in seen:
         assert latest < as_of
         # every song's counter is rolled back past this edition's own plays: the heard
         # ones show 20, not 21
         assert set(plays) <= {0, 20}
+
+
+def test_the_history_is_cut_when_the_edition_was_drafted_not_when_it_went_out(
+    store, scratch_method
+):
+    published = season(store, editions_count=1)
+    drafted = stamp(-2)
+    with store.tx() as db:
+        db.execute("UPDATE editions SET created_at=? WHERE id=?", (drafted, published[0]))
+        # publishing put song 1002 into the library, between drafting and going out;
+        # the collector and the cloud sync only noticed it afterwards
+        db.execute(
+            "UPDATE local_tracks SET date_added=?, first_seen=? WHERE persistent_id='P1002'",
+            (stamp(-1), stamp(3)),
+        )
+        db.execute("UPDATE library_songs SET first_seen=? WHERE catalog_id='1002'", (stamp(3),))
+    seen = []
+
+    def spy(snapshot, candidates, rng):
+        seen.append((snapshot.as_of, snapshot.facts(candidates[1]).in_library,
+                     {f.id for f in snapshot.songs()}))  # fmt: skip
+        return [0.0 for _ in candidates]
+
+    scratch_method("test_spy_cut", spy)
+    evaluate.evaluate(store, ["test_spy_cut"], resamples=10)
+    as_of, in_library, known = seen[0]
+    assert as_of == drafted and not in_library and "1002" not in known
 
 
 def test_a_failing_method_is_reported_by_code_and_the_others_still_run(store, scratch_method):

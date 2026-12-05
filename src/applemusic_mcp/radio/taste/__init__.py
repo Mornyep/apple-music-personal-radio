@@ -50,7 +50,8 @@ The contract:
   registered once. The name is what appears in a report.
 
 No leakage by construction: a method cannot see past ``snapshot.as_of``, and in an
-evaluation that moment is when the edition went out.
+evaluation that moment is when the edition was drafted (before publishing added its
+new songs to the library).
 
 Built-in methods: ``play_count`` and ``artist_love_ratio`` (baselines),
 ``artist_beta`` / ``artist_beta_thompson`` (Beta-Binomial per artist; see
