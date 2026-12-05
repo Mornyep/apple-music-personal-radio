@@ -10,7 +10,7 @@ Songs are always part of the land: hills, houses or buildings whose height follo
 song's energy and width its length; new songs light up; the song played most gets a mark.
 
 Run:  .venv/bin/python experiments/cover_lab/landmarks.py OUT_DIR EDITION_ID [...]
-      (add --force-date YYYY-MM-DD:THEME to render a seasonal demo row on a past edition)
+      (add --force-date=EDITION_ID:YYYY-MM-DD:THEME for a seasonal demo row on a past edition)
 """
 
 from __future__ import annotations
@@ -29,12 +29,12 @@ import Quartz as Q
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[1] / "src"))
-import lab  # noqa: E402
+import draw  # noqa: E402
 from applemusic_mcp.radio import cover as livecover  # noqa: E402
 from applemusic_mcp.radio import cover_plan as cp  # noqa: E402
-from lab import M, SIZE, disc, energy, fill, glow, hx, mix, rng, smooth_path, stroke, text  # noqa
+from draw import M, SIZE, disc, energy, fill, glow, hx, mix, rng, smooth_path, stroke, text  # noqa
 
-CS = lab.CS
+CS = draw.CS
 GREY_DAY, GREY_NIGHT = hx("#A7AEB8"), hx("#3E4352")
 
 SKIES = {  # (zenith, horizon) by light; theme only nudges
@@ -814,7 +814,7 @@ def measure(ctx, rects, ink):
 
 
 def header(ctx, e, plan, lk):
-    program = lab.PROGRAMS[plan["theme"]]
+    program = draw.PROGRAMS[plan["theme"]]
     w = plan["weather"]
     line = f"{e['day'].month}.{e['day'].day}  {e['weekday']} · {WX_ZH.get(w['kind'], '')}"
     if w.get("temp") is not None:
@@ -851,7 +851,7 @@ WX_ZH = dict(clear="晴", partly="晴间多云", cloudy="多云", overcast="阴"
 
 def render(e, plan, n_plan, path):
     with objc.autorelease_pool():
-        ctx = lab.canvas()
+        ctx = draw.canvas()
         lk = Look(plan)
         r = rng("paint", plan["theme"], plan["day"], plan["scene"])
         songs = song_layout(e, plan, n_plan)
@@ -860,7 +860,7 @@ def render(e, plan, n_plan, path):
         paint_weather(ctx, plan, lk, r)
         top_c = header(ctx, e, plan, lk)
         bot_c = footer(ctx, e, plan)
-        png = lab._png(Q.CGBitmapContextCreateImage(ctx))
+        png = draw._png(Q.CGBitmapContextCreateImage(ctx))
     Path(path).write_bytes(png)
     return top_c, bot_c
 
@@ -911,7 +911,7 @@ def main(argv):
     plan_n = {"commute": 20, "lunch": 15, "evening": 20, "night": 25, "special": 20}
     cache, recent, rows, small, labels, report = {}, [], [], [], [], []
     for a in argv[1:]:
-        e = lab.load(db, int(a), store)
+        e = draw.load(db, int(a), store)
         facts, hits = edition_facts(db, e, cache, recent)
         pre = cp.plan(facts, stage="preview")
         fin = cp.finalize(pre, facts, e["tracks"])
@@ -920,7 +920,7 @@ def main(argv):
         for p in (pre, fin):
             f = out / f"{e['id']}-{p['stage']}.png"
             c1, c2 = render(e, p, plan_n[e["theme"]], f)
-            cap = (f"{lab.PROGRAMS[e['theme']]} {e['day'].month}.{e['day'].day} "
+            cap = (f"{draw.PROGRAMS[e['theme']]} {e['day'].month}.{e['day'].day} "
                    f"{'前一晚' if p['stage'] == 'preview' else '当天'}·{cp.SCENES[p['scene']]['zh']}")
             row.append((f, cap))
             report.append(dict(edition=e["id"], stage=p["stage"], scene=p["scene"],
@@ -934,7 +934,7 @@ def main(argv):
     for spec in force:  # seasonal demo: a real edition's songs on a forced date
         _, rest = spec.split("=", 1)
         eid, day, theme = rest.split(":")
-        e = lab.load(db, int(eid), store)
+        e = draw.load(db, int(eid), store)
         e["day"], e["theme"] = dt.date.fromisoformat(day), theme
         w = {"kind": "clear", "code": 0, "cloud": 10, "wind": "calm", "temp": None,
              "fuji_visible": True}
@@ -952,7 +952,7 @@ def main(argv):
     for r_ in rows:
         flat += r_
     grid = [flat[i:i + 4] for i in range(0, len(flat), 4)]
-    lab.sheet(grid, small[:10], out / "plan-sheet.png", [""] * len(grid))
+    draw.sheet(grid, small[:10], out / "plan-sheet.png", [""] * len(grid))
     (out / "plans.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
     print(out / "plan-sheet.png")
     return width
