@@ -300,7 +300,7 @@ def test_a_failing_method_is_reported_by_code_and_the_others_still_run(store, sc
 
 ALLOWED_TEXT = {
     evaluate.SCHEMA, evaluate.LABEL_RULE, "auc_within_edition",
-    "percentile_bootstrap_over_editions", "ok", "insufficient_data", "error",
+    "percentile_bootstrap_over_editions", "ok", "insufficient_data", "error", "constant_scores",
 }  # fmt: skip
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}|\d{2}:\d{2}")
 
