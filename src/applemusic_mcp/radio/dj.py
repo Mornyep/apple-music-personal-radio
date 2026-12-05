@@ -71,13 +71,15 @@ SYSTEM_PROMPT = """\
 # is. Anything else: system_prompt adds a section after it. The tags named in the
 # default config get their own name; any other value is passed on as written.
 DEFAULT_LANGUAGE = "zh-Hans"
+# Other ways people write Simplified Chinese: they must not switch the prompt either.
+_DEFAULT_LANGUAGE_ALIASES = {"zh-hans", "zh-cn", "zh-sg", "zh", "简体中文", "中文"}
 LANGUAGE_NAMES = {"zh-hant": "繁體中文", "ja": "日本語", "ko": "한국어", "en": "English"}
 
 
 def system_prompt(config: dict) -> str:
     """The DJ's system prompt for this configuration."""
     language = config.get("language")
-    if not language or language.lower() == DEFAULT_LANGUAGE.lower():
+    if not language or language.lower() in _DEFAULT_LANGUAGE_ALIASES:
         return SYSTEM_PROMPT
     name = LANGUAGE_NAMES.get(language.lower(), language)
     label = name if name == language else f"{name}（{language}）"

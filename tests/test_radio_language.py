@@ -71,3 +71,8 @@ def test_the_example_in_the_default_file_sets_the_top_level_key():
     text = config.DEFAULT_TEXT.replace('# language = "ja"', 'language = "ja"')
     assert text != config.DEFAULT_TEXT
     assert config.validate(tomllib.loads(text))["language"] == "ja"
+
+
+@pytest.mark.parametrize("value", ["zh-CN", "zh", "简体中文", "中文", "ZH-hans"])
+def test_other_spellings_of_simplified_chinese_keep_the_prompt(value):
+    assert dj.system_prompt({"language": value}) is dj.SYSTEM_PROMPT

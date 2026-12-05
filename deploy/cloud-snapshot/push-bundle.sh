@@ -6,8 +6,13 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")/../.." && pwd)"
 py="$here/.venv/bin/python"
 # RADIO_DATA_REMOTE: where the sealed snapshot goes. It MUST be a private repository:
-# the bundle is encrypted, but it is still your listening history.
-remote="${RADIO_DATA_REMOTE:-$(git -C "$here" remote get-url origin)}"
+# the bundle is encrypted, but it is still your listening history. There is no
+# fallback to `origin` on purpose - a clone of the public project would push there.
+if [ -z "${RADIO_DATA_REMOTE:-}" ]; then
+  echo "RADIO_DATA_REMOTE is not set (the URL of your own PRIVATE repository)" >&2
+  exit 2
+fi
+remote="$RADIO_DATA_REMOTE"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 "$py" -m applemusic_mcp.radio.cli cloud-pack "$work/radio.bundle" >/dev/null

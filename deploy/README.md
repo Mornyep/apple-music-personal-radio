@@ -23,9 +23,8 @@ a private repository of your own**:
 
 - Make a private repository and push a copy of this code there. Don't use a GitHub
   fork: a fork of a public repository is always public.
-- Set `RADIO_DATA_REMOTE` to that private repository for `push-bundle.sh`. If it is
-  not set, the script pushes to the `origin` of this checkout. For a clone of the
-  public repository, that `origin` is public.
+- Set `RADIO_DATA_REMOTE` to that private repository for `push-bundle.sh`. The script
+  refuses to run without it; it never falls back to `origin`.
 - Point `GITHUB_REPO` in `cloud-cron/wrangler.jsonc` at the same private repository,
   and keep the repository secrets (`RADIO_DB_KEY`, `APPLEMUSIC_USER_TOKEN`,
   `CLAUDE_CODE_OAUTH_TOKEN`) there.
