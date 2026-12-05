@@ -4,7 +4,7 @@ Downloads the radio-tick artifacts (private repo, kept 14 days) and, for each on
 finds the Mac's edition of the same show and day in the live database (read-only).
 Prints counts only: track overlap, size, warnings, timings. No song names.
 
-Run: RADIO_GITHUB_REPO=owner/name .venv/bin/python deploy/cloud/compare-shadow.py
+Run: RADIO_GITHUB_REPO=owner/name .venv/bin/python deploy/cloud-snapshot/compare-shadow.py
 """
 
 import json

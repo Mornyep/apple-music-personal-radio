@@ -1,6 +1,7 @@
 name: radio-tick
 
-# Woken by the Cloudflare Worker radio-cron at show times (and every 2 h for sync).
+# Woken by the Cloudflare Worker radio-cron (deploy/cloud-cron/) at show times (and every
+# 2 h for sync). It reads the snapshot that deploy/cloud-snapshot/push-bundle.sh pushes.
 # SHADOW PHASE: at a show time it drafts that show with the real DJ from the Mac's
 # latest sealed snapshot and publishes NOTHING; the result goes to a short-lived
 # artifact for comparison with what the Mac published. Sync wake-ups only log.
