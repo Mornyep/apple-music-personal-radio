@@ -26,7 +26,7 @@ main { max-width: 720px; margin: 0 auto; padding: 32px 20px 80px; }
 header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 h1 { font-size: 26px; line-height: 1.25; margin: 0 0 6px; letter-spacing: -0.01em; }
 .lead { color: var(--soft); margin: 0 0 24px; }
-select, input[type=text], input[type=time], input[type=number] {
+select, input[type=text], input[type=time], input[type=password] {
   font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line);
   border-radius: 9px; padding: 8px 10px; min-height: 40px; max-width: 100%; }
 input[type=text] { width: 100%; }
@@ -60,7 +60,7 @@ section[data-state=running] .num { background: var(--accent); color: var(--accen
 .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--soft);
   transform: translateY(-1px); }
 .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); }
-.dot.bad { background: var(--bad); }
+.dot.bad { background: var(--bad); } .dot.win { background: var(--warn); }
 .places { list-style: none; margin: 8px 0 0; padding: 0; }
 .places button { width: 100%; text-align: left; border-radius: 9px; font-weight: 400;
   margin-bottom: 6px; }
@@ -130,9 +130,19 @@ footer { color: var(--soft); font-size: 13px; margin-top: 24px; word-break: brea
   <section id="s-login" data-step="login">
     <h2><span class="num">3</span><span data-t="login_title"></span>
       <span class="status"></span></h2>
-    <p class="hint" data-t="login_hint"></p>
-    <button data-run="login" data-t="login_go"></button>
+    <p class="hint" id="login-hint" data-t="login_hint"></p>
+    <button data-run="login" id="b-login" data-t="login_go"></button>
     <pre></pre>
+    <details id="paste" style="margin-top:14px">
+      <summary data-t="paste_title" style="cursor:pointer"></summary>
+      <p class="hint" data-t="paste_hint" style="margin-top:10px"></p>
+      <div class="row">
+        <input type="password" id="f-token" autocomplete="off" spellcheck="false"
+               aria-label="media-user-token" style="flex:1 1 220px">
+        <button class="plain" id="b-token" data-t="paste_go"></button>
+      </div>
+      <p class="msg" id="token-msg" role="status"></p>
+    </details>
   </section>
 
   <section id="s-import" data-step="import">
@@ -169,6 +179,7 @@ footer { color: var(--soft); font-size: 13px; margin-top: 24px; word-break: brea
 <script>
 const T = {
   en: {
+    c_os_win: "Windows (experimental). The radio works from Apple Music on the web only here: no play and skip counts from the Music app, no drawn covers, no calendar, no notifications. Nobody has run a full edition on Windows yet.", login_hint_other: "There is no Safari here, so you paste the sign-in yourself.", paste_title: "Paste the token instead", paste_hint: "Sign in at music.apple.com in your browser. Open the developer tools (F12), go to Application (Chrome, Edge) or Storage (Firefox), then Cookies, then https://music.apple.com, and copy the value of media-user-token. It stays on this computer, in the system's credential store.", paste_go: "Save sign-in", paste_bad: "That does not look like a media-user-token. Nothing was saved.",
     th_commute: "Morning", th_lunch: "Midday", th_night: "Night", th_special: "Special days",
     title: "Set up your radio",
     lead: "Six steps. Nothing is written to your Apple Music account until the last one.",
@@ -205,6 +216,7 @@ const T = {
     footer: "Settings file:"
   },
   "zh-Hans": {
+    c_os_win: "Windows（试验中）。在这里电台只靠网页版 Apple Music 工作：没有「音乐」App 里的播放和跳过次数，没有画出来的封面，不读日历，没有通知。还没有人在 Windows 上完整跑过一期。", login_hint_other: "这里没有 Safari，所以要你自己把登录信息粘贴进来。", paste_title: "改为自己粘贴令牌", paste_hint: "在浏览器里打开 music.apple.com 并登录。打开开发者工具（F12），进 Application（Chrome、Edge）或 Storage（Firefox），再点 Cookies，选 https://music.apple.com，把 media-user-token 的值复制过来。它只留在这台电脑上，存在系统的凭据管理里。", paste_go: "保存登录", paste_bad: "这看起来不像 media-user-token，没有保存。",
     th_commute: "早上", th_lunch: "中午", th_night: "晚上", th_special: "特别的日子",
     title: "设置你的电台",
     lead: "一共六步。到最后一步之前，不会往你的 Apple Music 账号里写任何东西。",
@@ -241,6 +253,7 @@ const T = {
     footer: "设置文件："
   },
   "zh-Hant": {
+    c_os_win: "Windows（試驗中）。在這裡電台只靠網頁版 Apple Music 運作：沒有「音樂」App 裡的播放和跳過次數，沒有畫出來的封面，不讀行事曆，沒有通知。還沒有人在 Windows 上完整跑過一期。", login_hint_other: "這裡沒有 Safari，所以要你自己把登入資訊貼進來。", paste_title: "改為自己貼上權杖", paste_hint: "在瀏覽器裡打開 music.apple.com 並登入。打開開發者工具（F12），進 Application（Chrome、Edge）或 Storage（Firefox），再點 Cookies，選 https://music.apple.com，把 media-user-token 的值複製過來。它只留在這台電腦上，存在系統的認證管理裡。", paste_go: "儲存登入", paste_bad: "這看起來不像 media-user-token，沒有儲存。",
     th_commute: "早上", th_lunch: "中午", th_night: "晚上", th_special: "特別的日子",
     title: "設定你的電台",
     lead: "一共六步。到最後一步之前，不會往你的 Apple Music 帳號裡寫任何東西。",
@@ -277,6 +290,7 @@ const T = {
     footer: "設定檔："
   },
   ja: {
+    c_os_win: "Windows（試験中）。ここでは Web 版の Apple Music だけで動きます。「ミュージック」App の再生回数とスキップ回数、描いたカバー、カレンダー、通知はありません。Windows で 1 回分を最後まで作った人はまだいません。", login_hint_other: "ここには Safari がないので、ログイン情報を自分で貼り付けます。", paste_title: "トークンを自分で貼り付ける", paste_hint: "ブラウザで music.apple.com にログインします。開発者ツール（F12）を開き、Application（Chrome、Edge）か Storage（Firefox）→ Cookies → https://music.apple.com と進んで、media-user-token の値をコピーしてください。このコンピュータの資格情報の保管場所にだけ残ります。", paste_go: "ログインを保存", paste_bad: "media-user-token には見えません。保存していません。",
     th_commute: "朝", th_lunch: "昼", th_night: "夜", th_special: "特別な日",
     title: "ラジオをセットアップ",
     lead: "全部で 6 ステップ。最後のステップまで、Apple Music のアカウントには何も書き込みません。",
@@ -313,6 +327,7 @@ const T = {
     footer: "設定ファイル："
   },
   ko: {
+    c_os_win: "Windows(시험 중). 여기서는 웹 버전 Apple Music만으로 동작합니다. 음악 앱의 재생·건너뛰기 횟수, 그려 주는 커버, 캘린더, 알림은 없습니다. Windows에서 한 회를 끝까지 만들어 본 사람은 아직 없습니다.", login_hint_other: "여기에는 Safari가 없어서 로그인 정보를 직접 붙여 넣어야 합니다.", paste_title: "토큰을 직접 붙여 넣기", paste_hint: "브라우저에서 music.apple.com에 로그인하세요. 개발자 도구(F12)를 열고 Application(Chrome, Edge) 또는 Storage(Firefox) → Cookies → https://music.apple.com 으로 가서 media-user-token 값을 복사하세요. 이 컴퓨터의 자격 증명 저장소에만 보관됩니다.", paste_go: "로그인 저장", paste_bad: "media-user-token처럼 보이지 않습니다. 저장하지 않았습니다.",
     th_commute: "아침", th_lunch: "점심", th_night: "밤", th_special: "특별한 날",
     title: "라디오 설정하기",
     lead: "모두 여섯 단계입니다. 마지막 단계 전까지는 Apple Music 계정에 아무것도 쓰지 않습니다.",
@@ -500,6 +515,10 @@ function render(state) {
   const stop = state.steps.stop;
   const stopText = stop ? stop.log.join("\n") : "";
   if ($("stop-log").textContent !== stopText) $("stop-log").textContent = stopText;
+  const mac = state.platform === "mac";
+  $("b-login").hidden = !mac;
+  $("login-hint").textContent = t(mac ? "login_hint" : "login_hint_other");
+  if (!mac && !$("paste").dataset.opened) { $("paste").open = true; $("paste").dataset.opened = "1"; }
   document.querySelectorAll("[data-run]").forEach((button) => {
     const blocked = !!state.running || (button.id === "b-live" && !$("live-ok").checked);
     button.disabled = blocked;
@@ -545,6 +564,16 @@ $("b-find").addEventListener("click", async () => {
     li.append(b);
     list.append(li);
   }
+});
+
+$("b-token").addEventListener("click", async () => {
+  const msg = $("token-msg");
+  msg.className = "msg"; msg.textContent = "";
+  const out = await api("/api/token", { token: $("f-token").value });
+  $("f-token").value = "";
+  if (out.ok) { msg.className = "msg ok"; msg.textContent = t("saved"); }
+  else { msg.className = "msg bad"; msg.textContent = t("paste_bad"); }
+  refresh();
 });
 
 $("f-place").addEventListener("keydown", (e) => { if (e.key === "Enter") $("b-find").click(); });

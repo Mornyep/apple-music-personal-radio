@@ -30,13 +30,11 @@ import time
 from pathlib import Path
 from typing import Optional
 
-from . import dj_server
+from . import dj_server, system
 from .store import default_dir
 
 SERVER = "radio"
 PASSED_ON = ("CODEX_HOME", "CODEX_API_KEY")  # where Codex finds its sign-in
-# Windows will not start a program without these.
-SYSTEM_ENV = ("SYSTEMROOT", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "PATHEXT")
 
 
 def binary() -> Optional[str]:
@@ -137,14 +135,9 @@ def run(config: dict, theme_key: str, day: dt.date, prompt: str) -> dict:
     workdir = default_dir() / "dj-workdir"
     workdir.mkdir(parents=True, exist_ok=True, mode=0o700)
     env = {
-        "HOME": str(Path.home()),
-        "USER": os.environ.get("USER", ""),
-        "PATH": os.pathsep.join(
-            dict.fromkeys([str(Path(program).parent), "/usr/bin", "/bin", "/usr/sbin", "/sbin"])
-        ),
-        "LANG": "en_US.UTF-8",
+        **system.child_env(program),
         **{k: v for k, v in os.environ.items() if k.startswith("APPLEMUSIC_")},
-        **{k: os.environ[k] for k in PASSED_ON + SYSTEM_ENV if os.environ.get(k)},
+        **{k: os.environ[k] for k in PASSED_ON if os.environ.get(k)},
     }
     started = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="radio-codex-") as scratch:
@@ -157,7 +150,7 @@ def run(config: dict, theme_key: str, day: dt.date, prompt: str) -> dict:
                     dj.system_prompt(config),
                 ),
                 cwd=workdir, env=env, input=prompt, capture_output=True, text=True,
-                timeout=dj.RUN_TIMEOUT,
+                encoding="utf-8", errors="replace", timeout=dj.RUN_TIMEOUT, **system.quiet(),
             )  # fmt: skip
         except subprocess.TimeoutExpired:
             return {"ok": False, "code": "TIMEOUT", "info": {}}

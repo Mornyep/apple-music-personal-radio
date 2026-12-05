@@ -15,14 +15,12 @@ from __future__ import annotations
 
 import datetime as dt
 import json
-import os
 import re
 import subprocess
-from pathlib import Path
 from typing import Callable, Optional
 from urllib.parse import urlparse
 
-from . import dj, focus, health, pool
+from . import dj, focus, health, pool, system
 from .store import Store, default_dir, set_meta
 
 INTERVAL_DAYS = 7
@@ -105,12 +103,12 @@ def run_headless(config: dict, prompt: str) -> dict:
         return {"ok": False, "code": "CLAUDE_NOT_FOUND"}
     workdir = default_dir() / "dj-workdir"
     workdir.mkdir(parents=True, exist_ok=True, mode=0o700)
-    env = {"HOME": str(Path.home()), "USER": os.environ.get("USER", ""),
-           "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "LANG": "en_US.UTF-8"}  # fmt: skip
+    env = system.child_env()
     try:
         done = subprocess.run(
             build_command(binary, config, prompt), cwd=workdir, env=env,
-            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=RUN_TIMEOUT,
+            stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
+            errors="replace", timeout=RUN_TIMEOUT, **system.quiet(),
         )  # fmt: skip
         output = json.loads(done.stdout)
     except subprocess.TimeoutExpired:

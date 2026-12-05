@@ -31,7 +31,6 @@ from __future__ import annotations
 
 import contextlib
 import datetime as dt
-import fcntl
 import hashlib
 import json
 import re
@@ -40,6 +39,11 @@ import time
 from pathlib import Path
 from typing import Optional
 from urllib.parse import urlparse
+
+try:
+    import fcntl
+except ImportError:  # Windows: there is no Music app to put a cover on either
+    fcntl = None
 
 import requests
 
@@ -187,7 +191,7 @@ def _hold_shared(session: dict) -> None:
     """Register this run as using Music.app (a shared lock), so that another run
     that opened it does not quit it underneath. Waits briefly while a run holds
     the lock exclusively to quit it."""
-    if session.get("lock") is not None:
+    if session.get("lock") is not None or fcntl is None:
         return
     try:
         _lock_path().parent.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -237,7 +241,7 @@ def _close_if_ours(session: dict) -> str:
             return "left_unanswered"  # never script an app that does not answer
         if not local.music_running():
             return "already_closed"
-        if handle is not None:
+        if handle is not None and fcntl is not None:
             try:  # another cover run still using it?
                 fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except OSError:

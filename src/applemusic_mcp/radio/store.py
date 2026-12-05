@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import sys
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -318,11 +319,14 @@ MIGRATIONS: list[str] = [
 def default_dir() -> Path:
     """Where the database lives. ``APPLEMUSIC_RADIO_DIR`` wins; otherwise it sits
     under ``Library/Application Support`` of ``APPLEMUSIC_MCP_HOME`` (so the test
-    suite's throwaway home also isolates this database) or of the real home."""
+    suite's throwaway home also isolates this database) or of the real home — on
+    Windows, under ``%APPDATA%``."""
     env = os.environ.get("APPLEMUSIC_RADIO_DIR")
     if env:
         return Path(env).expanduser()
     base = os.environ.get("APPLEMUSIC_MCP_HOME")
+    if sys.platform == "win32" and not base and os.environ.get("APPDATA"):
+        return Path(os.environ["APPDATA"]) / "apple-music-radio"
     home = Path(base).expanduser() if base else Path.home()
     return home / "Library" / "Application Support" / "apple-music-radio"
 

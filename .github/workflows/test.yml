@@ -42,6 +42,40 @@ jobs:
         # macOS-only branches aren't exercised here, so this is a floor, not 100%.
         run: uv run pytest tests/ -q --tb=short --cov=applemusic_mcp --cov-report=term-missing
 
+  windows:
+    name: radio on Windows (Python 3.12)
+    runs-on: windows-latest
+    steps:
+      # The radio layer off the Mac: web API only, Task Scheduler instead of
+      # launchd, a pasted sign-in instead of Safari. No Apple account is used
+      # here, so this proves it installs, imports, passes its tests and can
+      # register a scheduled task — not that an edition can be made.
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39  # v3.2.4
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Install project
+        run: uv sync --all-extras --dev
+
+      - name: Radio tests
+        shell: bash
+        run: uv run pytest $(ls tests/test_radio_*.py) -q --tb=short --no-cov -p no:cacheprovider
+
+      - name: The commands a newcomer runs first
+        shell: bash
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          uv run apple-music-radio --help > /dev/null
+          uv run apple-music-radio taste list
+          uv run apple-music-radio agent print --name tick
+
   fresh-install:
     name: fresh pip install (unpinned resolution)
     runs-on: ubuntu-latest

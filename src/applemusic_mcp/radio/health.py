@@ -8,6 +8,7 @@ instead of letting the playlists quietly go stale.
 from __future__ import annotations
 
 import subprocess
+import sys
 from typing import Callable, Optional
 
 from .. import auth
@@ -28,6 +29,8 @@ def notify(title: str, message: str) -> bool:
     def quoted(text: str) -> str:
         return text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ")
 
+    if sys.platform != "darwin":
+        return False  # no notifications elsewhere yet: `status` and the log say the same
     try:
         _osascript(f'display notification "{quoted(message)}" with title "{quoted(title)}"')
         return True

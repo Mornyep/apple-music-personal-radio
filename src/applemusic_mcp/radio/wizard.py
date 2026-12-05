@@ -30,7 +30,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Callable, Optional
 
-from . import config, dj, dj_codex, wizard_page
+from .. import auth
+from . import config, dj, dj_codex, system, wizard_page
 
 GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search"
 LOG_LINES = 400  # of one step's output kept for the page
@@ -200,10 +201,16 @@ def save_settings(form: dict, file: Optional[Path] = None) -> dict:
 
 
 def checks() -> list:
-    mac = sys.platform == "darwin"
+    where = system.name()
+    mac = where == "mac"
     claude, codex = dj.claude_binary(), dj_codex.binary()
     return [
-        {"id": "os", "ok": mac, "level": "ok" if mac else "warn", "detail": sys.platform},
+        {
+            "id": "os",
+            "ok": mac,
+            "level": {"mac": "ok", "windows": "win"}.get(where, "warn"),
+            "detail": sys.platform,
+        },
         {
             "id": "python",
             "ok": sys.version_info >= (3, 11),
@@ -252,6 +259,46 @@ def geocode(query: str, language: str = "en", fetch: Optional[Callable] = None) 
     ]
 
 
+# --- signing in without Safari -------------------------------------------------------------------
+
+TOKEN = re.compile(r"[A-Za-z0-9+/=_.%-]{40,4096}")
+
+
+def save_token(text: str) -> bool:
+    """Keep a pasted ``media-user-token`` where the radio keeps its sign-in (the
+    system's credential store). Refuses anything that does not look like one; the
+    token itself is never printed or logged."""
+    token = "".join(str(text or "").split()).strip("\"'")
+    if not TOKEN.fullmatch(token):
+        return False
+    auth.save_user_token(token)
+    return True
+
+
+PASTE_HELP = """\
+Sign in at https://music.apple.com in your browser. Then open the developer tools
+(F12), go to Application (Chrome, Edge) or Storage (Firefox) > Cookies >
+https://music.apple.com, and copy the value of "media-user-token".
+"""
+
+
+def login_by_paste(read: Optional[Callable] = None) -> int:
+    """``apple-music-radio login --paste``: the way to sign in where there is no Safari."""
+    print(PASTE_HELP)
+    if read is None:
+        if sys.stdin.isatty():
+            import getpass
+
+            read = lambda: getpass.getpass("media-user-token (hidden): ")  # noqa: E731
+        else:
+            read = sys.stdin.readline
+    if save_token(read()):
+        print("Saved. Next: apple-music-radio sync --backfill")
+        return 0
+    print("That does not look like a media-user-token. Nothing was saved.", file=sys.stderr)
+    return 1
+
+
 # --- steps: fixed commands, run one at a time ----------------------------------------------------
 
 
@@ -262,9 +309,10 @@ def first_show(file: Optional[Path] = None) -> str:
 
 def steps(file: Optional[Path] = None) -> dict:
     """The commands of each step, as arguments to ``apple-music-radio``."""
+    mac = system.name() == "mac"
     return {
-        "login": [["login"]],
-        "import": [["collect"], ["sync", "--backfill"]],
+        **({"login": [["login"]]} if mac else {}),  # elsewhere the token is pasted
+        "import": [["collect"], ["sync", "--backfill"]] if mac else [["sync", "--backfill"]],
         "trial": [["edition", first_show(file)]],
         "live": [
             ["setup-playlists"],
@@ -347,6 +395,11 @@ class Jobs:
             result["state"] = state
             self.running = None
 
+    def record(self, step: str, state: str, line: str) -> None:
+        """A step that was done without a command (the pasted sign-in)."""
+        with self.lock:
+            self.results[step] = {"state": state, "log": [line], "command": ""}
+
     def snapshot(self) -> dict:
         with self.lock:
             return {
@@ -365,6 +418,7 @@ class Wizard:
 
     def state(self) -> dict:
         return {
+            "platform": system.name(),
             "checks": checks(),
             "settings": settings_of(),
             "config_path": str(config.path()),
@@ -387,6 +441,10 @@ class Wizard:
                 return 200, {"ok": True, "settings": save_settings(body)}
             except config.ConfigError as exc:
                 return 400, {"ok": False, "error": str(exc)}
+        if method == "POST" and url.path == "/api/token":
+            saved = save_token(body.get("token"))
+            self.jobs.record("login", "done" if saved else "failed", "saved" if saved else "")
+            return (200 if saved else 400), {"ok": saved}
         if method == "POST" and url.path == "/api/run":
             started = self.jobs.start(str(body.get("step") or ""), bool(body.get("confirm")))
             return (200 if started["ok"] else 409), started

@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 from typing import Callable, Optional
 
-from . import brief, dj_server, editions, focus, health, report, rules
+from . import brief, dj_server, editions, focus, health, report, rules, system
 from .config import SPECIAL_KINDS
 from .store import Store, default_dir, utcnow
 from .webclient import WebClient, WebError
@@ -121,7 +121,13 @@ OUTPUT_SCHEMA = {
 def claude_binary() -> Optional[str]:
     chosen = os.environ.get("APPLEMUSIC_RADIO_CLAUDE")
     candidates = (
-        [chosen] if chosen else [str(Path.home() / ".local/bin/claude"), shutil.which("claude")]
+        [chosen]
+        if chosen
+        else [
+            str(Path.home() / ".local/bin/claude"),
+            str(Path.home() / ".local/bin/claude.exe"),
+            shutil.which("claude"),
+        ]
     )
     for candidate in candidates:
         if candidate and os.path.isfile(candidate) and os.access(candidate, os.X_OK):
@@ -179,10 +185,7 @@ def run_headless(config: dict, theme_key: str, day: dt.date, prompt: str) -> dic
     workdir = default_dir() / "dj-workdir"
     workdir.mkdir(parents=True, exist_ok=True, mode=0o700)
     env = {
-        "HOME": str(Path.home()),
-        "USER": os.environ.get("USER", ""),
-        "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
-        "LANG": "en_US.UTF-8",
+        **system.child_env(),
         **{k: v for k, v in os.environ.items() if k.startswith("APPLEMUSIC_")},
         # set only on the cloud runner, where the DJ signs in with a long-lived token
         **{k: os.environ[k] for k in ("CLAUDE_CODE_OAUTH_TOKEN",) if os.environ.get(k)},
@@ -191,7 +194,7 @@ def run_headless(config: dict, theme_key: str, day: dt.date, prompt: str) -> dic
         done = subprocess.run(
             build_command(binary, config, theme_key, day, prompt),
             cwd=workdir, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
-            timeout=RUN_TIMEOUT,
+            encoding="utf-8", errors="replace", timeout=RUN_TIMEOUT, **system.quiet(),
         )  # fmt: skip
     except subprocess.TimeoutExpired:
         return {"ok": False, "code": "TIMEOUT", "info": {}}

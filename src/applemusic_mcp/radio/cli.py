@@ -177,6 +177,10 @@ def _launchctl(*args: str) -> subprocess.CompletedProcess:
 
 
 def agent(action: str, name: str = "tick") -> dict:
+    if sys.platform == "win32":  # Task Scheduler instead of launchd
+        from . import wintask
+
+        return wintask.agent(action, name)
     plist_path, log_dir = _agent_paths(name)
     label = AGENTS[name]["label"]
     domain = f"gui/{os.getuid()}"
@@ -396,7 +400,8 @@ def main(argv=None) -> int:
     p_import = sub.add_parser("import-history")
     p_import.add_argument("path")
     p_import.add_argument("--dry-run", action="store_true")
-    sub.add_parser("login")
+    p_login = sub.add_parser("login")
+    p_login.add_argument("--paste", action="store_true", help="paste the token (no Safari)")
     p_setup = sub.add_parser("setup", help="set up in the browser, step by step")
     p_setup.add_argument("--port", type=int, default=0)
     p_setup.add_argument("--no-open", action="store_true", help="print the address only")
@@ -428,6 +433,10 @@ def main(argv=None) -> int:
         from . import wizard
 
         return wizard.serve(args.port, open_browser=not args.no_open)
+    if args.command == "login" and (args.paste or sys.platform != "darwin"):
+        from . import wizard
+
+        return wizard.login_by_paste()
     if args.command == "login":
         from ..cli import _login_safari
 
