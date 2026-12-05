@@ -1,0 +1,16 @@
+{
+  "name": "radio-cron",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": {
+    // UTC. 21:30/02:30/07:30/12:30 = 06:30/11:30/16:30/21:30 JST; 22:00 = 07:00 JST;
+    // every second hour at :15 for the play-history sync.
+    "crons": ["30 21,2,7,12 * * *", "0 22 * * *", "15 */2 * * *"]
+  },
+  // Your PRIVATE repository that runs radio-tick.yml. Never a public one: its `data`
+  // branch carries your (encrypted) listening database.
+  "vars": { "GITHUB_REPO": "YOUR_GITHUB_USER/YOUR_PRIVATE_REPO" },
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>local.apple-music-radio.cloudpush</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>/ABSOLUTE/PATH/TO/apple-music-radio/deploy/cloud/push-bundle.sh</string>
+	</array>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+	<!-- Template: replace the two placeholder paths, then copy to ~/Library/LaunchAgents.
+	     Local time: shortly before each show; the cloud shadow-drafts from this copy -->
+	<key>StartCalendarInterval</key>
+	<array>
+		<dict><key>Hour</key><integer>6</integer><key>Minute</key><integer>15</integer></dict>
+		<dict><key>Hour</key><integer>6</integer><key>Minute</key><integer>45</integer></dict>
+		<dict><key>Hour</key><integer>11</integer><key>Minute</key><integer>15</integer></dict>
+		<dict><key>Hour</key><integer>16</integer><key>Minute</key><integer>15</integer></dict>
+		<dict><key>Hour</key><integer>21</integer><key>Minute</key><integer>15</integer></dict>
+	</array>
+	<key>StandardOutPath</key>
+	<string>/Users/YOUR_USER/Library/Logs/apple-music-radio/cloudpush.log</string>
+	<key>StandardErrorPath</key>
+	<string>/Users/YOUR_USER/Library/Logs/apple-music-radio/cloudpush.err.log</string>
+</dict>
+</plist>

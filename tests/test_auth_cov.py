@@ -114,13 +114,19 @@ class TestKeyringOk:
         monkeypatch.setattr(auth, "_keyring", None)
         assert auth._keyring_ok() is False
 
-    def test_false_on_posix_even_with_backend(self, mock_config_dir, monkeypatch):
-        # macOS/Linux always use files (per-process ACL is unreliable), even with
-        # a working backend present.
+    def test_false_on_linux_even_with_backend(self, mock_config_dir, monkeypatch):
+        # Linux always uses files, even with a working backend present.
+        monkeypatch.delenv("APPLEMUSIC_NO_KEYRING", raising=False)
+        monkeypatch.setattr(auth.sys, "platform", "linux")
+        monkeypatch.setattr(auth, "_keyring", _FakeKeyring())
+        assert auth._keyring_ok() is False
+
+    def test_true_on_macos_with_backend(self, mock_config_dir, monkeypatch):
+        # Fork behaviour: macOS stores tokens in the login Keychain.
         monkeypatch.delenv("APPLEMUSIC_NO_KEYRING", raising=False)
         monkeypatch.setattr(auth.sys, "platform", "darwin")
         monkeypatch.setattr(auth, "_keyring", _FakeKeyring())
-        assert auth._keyring_ok() is False
+        assert auth._keyring_ok() is True
 
     def test_false_when_backend_is_fail_or_null(self, mock_config_dir, monkeypatch):
         monkeypatch.delenv("APPLEMUSIC_NO_KEYRING", raising=False)
@@ -181,10 +187,10 @@ class TestSecretStore:
         assert auth.secret_get("k") is None
 
     def test_set_drops_stale_keychain_copy_on_file_write(self, mock_config_dir, monkeypatch):
-        """Keychain not used for write (POSIX) but a keyring exists: the
+        """Keychain not used for write (Linux) but a keyring exists: the
         now-stale keychain copy is best-effort deleted."""
         monkeypatch.delenv("APPLEMUSIC_NO_KEYRING", raising=False)
-        monkeypatch.setattr(auth.sys, "platform", "darwin")
+        monkeypatch.setattr(auth.sys, "platform", "linux")
         fake = _FakeKeyring()
         fake.d[("applemusic-mcp", "k")] = "stale"
         monkeypatch.setattr(auth, "_keyring", fake)

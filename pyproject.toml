@@ -62,6 +62,7 @@ dependencies = [
 # Off macOS, Playwright is a hard dependency (above) and this extra is redundant.
 browser = ["playwright>=1.44.0"]
 dev = [
+    "playwright>=1.44.0",  # mocked browser tests import its API; no browser download required
     "pytest>=7.0.0",
     "pytest-mock>=3.0.0",
     "pytest-xdist>=3.0.0",  # parallel test execution: pytest -n auto
@@ -73,6 +74,8 @@ dev = [
 
 [project.scripts]
 applemusic-mcp = "applemusic_mcp.cli:main"
+apple-music-assistant = "applemusic_mcp.safe_server:main"
+apple-music-radio = "applemusic_mcp.radio.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/epheterson/applemusic-mcp"
@@ -89,6 +92,13 @@ target-version = ["py310"]
 [tool.ruff]
 line-length = 100
 select = ["E", "F", "I", "W"]
+
+[tool.ruff.lint.per-file-ignores]
+# CSV and SQL fixtures in the radio tests read better unwrapped.
+"tests/test_radio_*.py" = ["E501", "E731"]
+"tests/radio_helpers.py" = ["E501"]
+# The DJ's prompt is prose; its lines are not wrapped.
+"src/applemusic_mcp/radio/dj.py" = ["E501"]
 
 [tool.pytest.ini_options]
 markers = [

@@ -74,6 +74,72 @@ def _block_live_applescript(request, monkeypatch):
         )
 
     monkeypatch.setattr(asc, "run_applescript", _guard)
+    # safari imported the function by value, so patching asc alone does not
+    # isolate it. Keep the real cookie/parser code testable with a safe failure.
+    from applemusic_mcp import safari, safari_player
+
+    monkeypatch.setattr(
+        safari, "run_applescript", lambda *a, **kw: (False, "Test-isolated Safari session")
+    )
+    monkeypatch.setattr(safari_player, "run_applescript", _guard)
+    # The radio layer talks to Music.app through its own JXA runner and must be
+    # guarded the same way: no real osascript, and "Music is not running".
+    from applemusic_mcp.radio import local as radio_local
+
+    monkeypatch.setattr(radio_local, "run_jxa", _guard)
+    monkeypatch.setattr(radio_local, "music_running", lambda: False)
+    # ...and no real notifications or launchd changes either.
+    from applemusic_mcp.radio import cli as radio_cli
+    from applemusic_mcp.radio import health as radio_health
+
+    monkeypatch.setattr(radio_health, "_osascript", _guard)
+    monkeypatch.setattr(radio_cli, "_launchctl", _guard)
+    monkeypatch.setattr(radio_cli, "_open_path", _guard)  # never opens a browser
+    from applemusic_mcp.radio import artwork as radio_artwork
+
+    monkeypatch.setattr(radio_artwork, "_run_script", _guard)
+    from applemusic_mcp.radio import calendar_source as radio_calendar
+
+    monkeypatch.setattr(radio_calendar, "_run_script", _guard)
+    # A manual "redo" starts a background DJ run (a real headless Claude). Never from a test.
+    from applemusic_mcp import safe_server
+
+    monkeypatch.setattr(safe_server, "_spawn_cli", _guard)
+    monkeypatch.setattr(safe_server, "_spawn_edition", _guard)
+
+
+class _MemoryKeyring:
+    """Stand-in for the ``keyring`` module. Tokens live in the real login Keychain
+    on macOS, so the test suite must never be able to reach it — not to read, not
+    to write, and above all not to delete."""
+
+    def __init__(self):
+        self.items = {}
+
+    def get_keyring(self):
+        return self
+
+    def set_password(self, service, key, value):
+        self.items[(service, key)] = value
+
+    def get_password(self, service, key):
+        return self.items.get((service, key))
+
+    def delete_password(self, service, key):
+        self.items.pop((service, key), None)
+
+
+@pytest.fixture(autouse=True)
+def _isolate_keychain(request, monkeypatch):
+    """Hard guarantee: no non-live test touches the real Keychain. The
+    APPLEMUSIC_NO_KEYRING guard below already keeps the code on token files, but a
+    test that lifts the guard (or a code path that forgets it) would otherwise hit
+    the user's real credentials — which is how a real token was once deleted."""
+    if request.node.get_closest_marker("ui") or request.node.get_closest_marker("ui_live"):
+        return
+    from applemusic_mcp import auth
+
+    monkeypatch.setattr(auth, "_keyring", _MemoryKeyring())
 
 
 @pytest.fixture(autouse=True)
@@ -155,7 +221,9 @@ def _sweep_test_debris():
     et al.) leaked forever. Folders are swept first so deleting a folder
     also takes any test playlists nested inside it.
     """
-    if not asc.is_available():
+    # Ordinary unit tests must NEVER delete objects in a real user's library.
+    # Even live tests require separate, explicit cleanup authorization.
+    if os.getenv("APPLEMUSIC_ALLOW_TEST_CLEANUP") != "1" or not asc.is_available():
         return
 
     # Single-name targets to delete unconditionally if present.

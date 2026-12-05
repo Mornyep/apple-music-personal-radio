@@ -52,3 +52,14 @@ apple-music-credentials.md
 PLAN.md
 .claude/settings.local.json
 docs/plans/
+
+# Local assistant state: databases, personal config, run logs. Never commit.
+.assistant-state/
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Cloudflare deployment files with real ids
+deploy/cloudflare/wrangler.local.jsonc
+deploy/cloudflare/.wrangler/

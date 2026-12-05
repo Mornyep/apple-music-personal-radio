@@ -1,0 +1,11 @@
+// Filled in and used by the steps in README.md. The two placeholders are replaced
+// at deploy time; the file with real values is NOT committed (see .gitignore).
+{
+  "name": "__WORKER_NAME__",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "vpc_services": [{ "binding": "RADIO", "service_id": "__VPC_SERVICE_ID__" }]
+}

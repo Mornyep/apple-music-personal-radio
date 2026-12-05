@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please report security issues privately via [GitHub Security Advisories](https://github.com/epheterson/applemusic-mcp/security/advisories/new) (or open a minimal issue asking for a private channel — don't include details publicly). You'll get an acknowledgement as soon as possible.
+Please report security issues privately via this repository's GitHub Security Advisories (Security tab → Report a vulnerability). Issues in the upstream MCP server itself belong at [epheterson/applemusic-mcp](https://github.com/epheterson/applemusic-mcp/security/advisories/new) (or open a minimal issue asking for a private channel — don't include details publicly). You'll get an acknowledgement as soon as possible.
 
 ## What this server stores, and where
 

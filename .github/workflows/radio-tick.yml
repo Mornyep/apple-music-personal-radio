@@ -1,0 +1,93 @@
+name: radio-tick
+
+# Woken by the Cloudflare Worker radio-cron at show times (and every 2 h for sync).
+# SHADOW PHASE: at a show time it drafts that show with the real DJ from the Mac's
+# latest sealed snapshot and publishes NOTHING; the result goes to a short-lived
+# artifact for comparison with what the Mac published. Sync wake-ups only log.
+on:
+  workflow_dispatch:
+    inputs:
+      cron:
+        description: "which cron fired"
+        required: false
+      at:
+        description: "scheduled time (UTC, ISO)"
+        required: false
+      theme:
+        description: "force a show (manual test)"
+        required: false
+
+concurrency:
+  group: radio-db
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APPLEMUSIC_NO_KEYRING: "1"
+      APPLEMUSIC_MCP_HOME: /tmp/am-home
+      APPLEMUSIC_RADIO_DIR: /tmp/radio
+      APPLEMUSIC_USER_TOKEN: ${{ secrets.APPLEMUSIC_USER_TOKEN }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      RADIO_DB_KEY: ${{ secrets.RADIO_DB_KEY }}
+    steps:
+      - name: Which show is this
+        id: show
+        run: |
+          echo "cron=${{ inputs.cron }} scheduled=${{ inputs.at }} started=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          theme="${{ inputs.theme }}"
+          if [ -z "$theme" ] && [ -n "${{ inputs.at }}" ]; then
+            hm=$(date -u -d "${{ inputs.at }}" +%H:%M)
+            case "$hm" in
+              22:00) theme=commute ;; 02:30) theme=lunch ;; 07:30) theme=evening ;;
+              12:30) theme=night ;; *) theme="" ;;
+            esac
+          fi
+          echo "theme=$theme" >> "$GITHUB_OUTPUT"
+          echo "day=$(TZ=Asia/Tokyo date +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+          echo "show: ${theme:-none}"
+      - if: steps.show.outputs.theme != ''
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - if: steps.show.outputs.theme != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - if: steps.show.outputs.theme != ''
+        name: Install
+        run: |
+          # same versions as the Mac (mcp 2.x renamed FastMCP; the radio code is on 1.x)
+          pip install -q -e . "mcp==1.25.0" "pydantic==2.12.5" "starlette==0.50.0" "uvicorn==0.40.0" "httpx==0.28.1" "anyio==4.12.0"
+          curl -fsSL https://claude.ai/install.sh | bash >/dev/null
+          ~/.local/bin/claude --version
+      - if: steps.show.outputs.theme != ''
+        name: Open the Mac's latest snapshot
+        run: |
+          git fetch -q --depth 1 origin data
+          git show origin/data:radio.bundle > /tmp/radio.bundle
+          git log -1 --format='snapshot: %s' origin/data
+          python -m applemusic_mcp.radio.cli cloud-unpack /tmp/radio.bundle /tmp/radio
+      - if: steps.show.outputs.theme != ''
+        name: Shadow draft (publishes nothing)
+        run: |
+          set +e
+          python -m applemusic_mcp.radio.cli shadow "${{ steps.show.outputs.theme }}" \
+            --date "${{ steps.show.outputs.day }}" > /tmp/shadow-result.json
+          code=$?
+          python - <<'PY'
+          import json
+          r = json.load(open("/tmp/shadow-result.json"))
+          print({k: r.get(k) for k in ("status", "code", "attempt", "title", "rejections")},
+                "tracks:", len(r.get("track_ids") or []), "run:", r.get("run"))
+          PY
+          exit $code
+      - if: always() && steps.show.outputs.theme != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: shadow-${{ steps.show.outputs.theme }}-${{ steps.show.outputs.day }}
+          path: /tmp/shadow-result.json
+          retention-days: 14
+          if-no-files-found: ignore

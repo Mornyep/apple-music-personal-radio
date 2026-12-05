@@ -53,12 +53,20 @@ def _keyring_ok() -> bool:
     """True when the OS keychain should be used. Auto-decided by platform, no
     user knob: Windows uses the Credential Locker (POSIX 0600 file bits are a
     no-op there, so a token file would be readable by other local accounts);
-    macOS and Linux use 0600 files, because the keychain's per-process ACL is
-    unreliable across this tool's separate CLI and server processes. The
-    APPLEMUSIC_NO_KEYRING=1 test guard forces files everywhere."""
+    macOS uses the login Keychain; Linux uses 0600 files. The
+    APPLEMUSIC_NO_KEYRING=1 test guard forces files everywhere.
+
+    Fork note (2026-11-10): upstream kept macOS on 0600 files because the
+    keychain's per-process ACL is unreliable when the CLI and the server run
+    under different interpreters. Here every entry point (CLI, MCP server,
+    launchd jobs) runs the same project interpreter, and a write, a read from a
+    second process and a read from a launchd job were verified to work without
+    a prompt. The remaining cost: the item's ACL is tied to that interpreter
+    binary (ad-hoc signed), so replacing the interpreter makes macOS ask once
+    before the token can be read again."""
     if os.environ.get("APPLEMUSIC_NO_KEYRING") == "1" or _keyring is None:
         return False
-    if sys.platform != "win32":
+    if sys.platform not in ("win32", "darwin"):
         return False
     try:
         kr = _keyring.get_keyring()
@@ -87,7 +95,10 @@ def secret_set(key: str, value: str) -> None:
         except Exception:  # pragma: no cover - backend write failure → fall back
             pass
     # File path: drop any now-stale keychain copy so reads don't shadow this write.
-    if _keyring is not None:
+    # APPLEMUSIC_NO_KEYRING=1 means the keychain is off limits altogether — reads,
+    # writes AND deletes. Without that check a run in file mode (the test suite, a
+    # scripted login) erased the real token once tokens moved into the Keychain.
+    if _keyring is not None and os.environ.get("APPLEMUSIC_NO_KEYRING") != "1":
         try:
             _keyring.delete_password(_KEYRING_SERVICE, key)
         except Exception:  # pragma: no cover
@@ -354,8 +365,8 @@ def get_user_preferences() -> dict:
         # follows the engine, so there is no separate playback preference.
         "mode": prefs.get("mode", "auto"),
         # Token storage location is auto-decided by platform (see _keyring_ok),
-        # not a user preference: Windows uses the Credential Locker, macOS/Linux
-        # use 0600 files.
+        # not a user preference: Windows uses the Credential Locker, macOS the
+        # login Keychain, Linux 0600 files.
     }
 
 

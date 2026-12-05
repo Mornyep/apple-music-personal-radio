@@ -237,16 +237,42 @@ class TestSecretStoreKeychain:
         monkeypatch.setattr(auth, "_keyring", fake)
         return fake
 
-    def test_keychain_off_on_posix_even_with_backend(self, mock_config_dir, monkeypatch):
-        """On macOS/Linux a working backend is still NOT used (per-process ACL is
-        unreliable): the token must be written to a FILE, not the keychain."""
+    def test_keychain_off_on_linux_even_with_backend(self, mock_config_dir, monkeypatch):
+        """On Linux a working backend is still NOT used: the token must be written
+        to a FILE, not the keychain."""
         monkeypatch.delenv("APPLEMUSIC_NO_KEYRING", raising=False)
-        monkeypatch.setattr(auth.sys, "platform", "darwin")
+        monkeypatch.setattr(auth.sys, "platform", "linux")
         fake = _FakeKeyring()
         monkeypatch.setattr(auth, "_keyring", fake)
         auth.secret_set("music_user_token", '{"music_user_token": "x"}')
         assert auth._secret_file("music_user_token").exists()
         assert ("applemusic-mcp", "music_user_token") not in fake.d
+
+    def test_keychain_on_macos_leaves_no_token_file(self, mock_config_dir, monkeypatch):
+        """Fork behaviour: on macOS the token goes to the Keychain and no
+        plaintext file is left behind."""
+        monkeypatch.delenv("APPLEMUSIC_NO_KEYRING", raising=False)
+        monkeypatch.setattr(auth.sys, "platform", "darwin")
+        fake = _FakeKeyring()
+        monkeypatch.setattr(auth, "_keyring", fake)
+        auth.secret_set("music_user_token", '{"music_user_token": "x"}')
+        assert ("applemusic-mcp", "music_user_token") in fake.d
+        assert not auth._secret_file("music_user_token").exists()
+        assert auth.get_user_token() == "x"
+
+    def test_macos_migrates_existing_token_file_into_keychain(self, mock_config_dir, monkeypatch):
+        """A token file written by the old file-based storage is moved into the
+        Keychain on first read, and the file is removed."""
+        monkeypatch.setenv("APPLEMUSIC_NO_KEYRING", "1")
+        auth.save_user_token("old-file-token")
+        assert auth._secret_file("music_user_token").exists()
+        monkeypatch.delenv("APPLEMUSIC_NO_KEYRING", raising=False)
+        monkeypatch.setattr(auth.sys, "platform", "darwin")
+        fake = _FakeKeyring()
+        monkeypatch.setattr(auth, "_keyring", fake)
+        assert auth.get_user_token() == "old-file-token"
+        assert ("applemusic-mcp", "music_user_token") in fake.d
+        assert not auth._secret_file("music_user_token").exists()
 
     def test_round_trip_uses_keychain_not_file(self, mock_config_dir, monkeypatch):
         fake = self._enable(monkeypatch)
