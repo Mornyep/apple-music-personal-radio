@@ -57,3 +57,36 @@ def quiet() -> dict:
     if sys.platform == "win32":
         return {"creationflags": 0x08000000}  # CREATE_NO_WINDOW
     return {}
+
+
+def try_lock(handle) -> bool:
+    """Take this open file as a lock without waiting; False if another process
+    holds it. Released by ``unlock`` or when the file is closed."""
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except OSError:
+        return False
+
+
+def unlock(handle) -> None:
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle, fcntl.LOCK_UN)
+    except OSError:
+        pass

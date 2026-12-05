@@ -87,6 +87,7 @@ def test_notify_survives_a_broken_osascript():
 
 
 def test_notify_escapes_the_script(monkeypatch):
+    monkeypatch.setattr(health.sys, "platform", "darwin")
     seen = []
     monkeypatch.setattr(health, "_osascript", seen.append)
     assert health.notify('T"', 'line\nbreak "x"') is True

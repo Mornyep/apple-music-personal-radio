@@ -183,7 +183,7 @@ Maybe you mostly listen to J-pop, or classical, or hip-hop. The more your listen
 
 ## Limitations
 
-- **Mac only.** Reading play counts, uploading covers, the calendar and scheduled runs all depend on macOS.
+- **It only works properly on a Mac.** Play and skip counts, covers, the calendar and notifications all depend on macOS. Windows is experimental: the groundwork for running on Apple Music's web side alone is in (a pasted sign-in, scheduled runs through Task Scheduler, the setup page). Without skip counts the DJ has less to go on than on a Mac. Nobody has made a full edition on Windows yet. If you try it, please open an issue and say how it went.
 - **It uses your Claude usage.** Each edition takes one or two runs.
 - **It uses private APIs from the Apple Music web player.** You don't need a developer account, but these APIs could stop working at any time, and using them may not fit Apple's terms of service. Whether to use it is your call. You get a notification when your sign-in expires.
 - **It changes your account.** Once it's live, it rewrites the radio's playlists, adds songs to your library and cleans out the ones you didn't listen to. Right after install it's in trial mode and writes nothing.

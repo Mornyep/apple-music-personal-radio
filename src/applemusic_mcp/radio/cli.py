@@ -32,7 +32,6 @@ from __future__ import annotations
 import argparse
 import base64
 import datetime as dt
-import fcntl
 import json
 import os
 import plistlib
@@ -44,7 +43,7 @@ from pathlib import Path
 from typing import Optional
 
 from .. import auth
-from . import config, dj, editions, health, importer, local, websync
+from . import config, dj, editions, health, importer, local, system, websync
 from .store import Store, default_dir, utcnow
 from .writer import AccountWriter
 
@@ -296,9 +295,10 @@ def _print_status(report: dict, settings=None, store=None) -> None:
 def _locked(name: str, limit: int, work) -> None:
     """Run ``work`` unless another run of the same kind is still going."""
     with open(default_dir() / f"{name}.lock", "w") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
+        if not system.try_lock(lock):
+            return
+        if not hasattr(signal, "SIGALRM"):  # Windows: the scheduled task has its own limit
+            work()
             return
 
         # On the hard limit raise instead of dying outright, so that cleanup in
@@ -319,11 +319,9 @@ def lock_held(name: str) -> bool:
     """True while a run of that kind is going (a second one would be skipped)."""
     try:
         with open(default_dir() / f"{name}.lock", "a") as lock:
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except OSError:
+            if not system.try_lock(lock):
                 return True
-            fcntl.flock(lock, fcntl.LOCK_UN)
+            system.unlock(lock)
     except OSError:
         return False
     return False

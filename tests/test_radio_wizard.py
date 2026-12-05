@@ -12,6 +12,12 @@ import pytest
 from applemusic_mcp.radio import config, wizard
 
 
+@pytest.fixture(autouse=True)
+def on_a_mac(monkeypatch):
+    """These describe the Mac's steps; the other systems are in test_radio_windows.py."""
+    monkeypatch.setattr(wizard.system, "name", lambda: "mac")
+
+
 @pytest.fixture
 def radio_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("APPLEMUSIC_RADIO_DIR", str(tmp_path / "radio"))
