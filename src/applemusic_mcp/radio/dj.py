@@ -67,6 +67,34 @@ SYSTEM_PROMPT = """\
 - 不要替听众假设身份和日程（比如上班、上学、加班），brief 的 now 里写了才说。
 """
 
+# ``language`` in config.toml. Absent or DEFAULT_LANGUAGE: SYSTEM_PROMPT exactly as it
+# is. Anything else: system_prompt adds a section after it. The tags named in the
+# default config get their own name; any other value is passed on as written.
+DEFAULT_LANGUAGE = "zh-Hans"
+LANGUAGE_NAMES = {"zh-hant": "繁體中文", "ja": "日本語", "ko": "한국어", "en": "English"}
+
+
+def system_prompt(config: dict) -> str:
+    """The DJ's system prompt for this configuration."""
+    language = config.get("language")
+    if not language or language.lower() == DEFAULT_LANGUAGE.lower():
+        return SYSTEM_PROMPT
+    name = LANGUAGE_NAMES.get(language.lower(), language)
+    label = name if name == language else f"{name}（{language}）"
+    return SYSTEM_PROMPT + (
+        "\n语言\n"
+        f"- 这位听众用{label}。上面「文字」里「全部用简体中文写」那一条不再适用：title、"
+        f"description、每首歌的 reason，以及其他所有给听众看的文字，都用{label}写。"
+        "歌名、歌手名照旧保持原文。\n"
+        "- 简报（radio_brief）、各个工具的返回和退稿意见仍然是中文，那是写给你看的；"
+        "不要因为它们是中文就改用中文写。\n"
+        f"- 上面那张中文的禁用词表，换成{label}里同类的套话和腔调，同样不用。其余要求照旧。\n"
+        "- 上面的字数照旧是目标。硬上限按字符算，空格和标点也算："
+        f"title 最多 {TITLE_MAX} 个字符，description 最多 {DESCRIPTION_MAX} 个字符，"
+        "超过会被退回；用字母拼写的语言要写得更短。\n"
+    )
+
+
 OUTPUT_SCHEMA = {
     "type": "object",
     "additionalProperties": False,
@@ -131,7 +159,7 @@ def build_command(binary: str, config: dict, theme_key: str, day: dt.date, promp
         "--output-format", "json",
         "--json-schema", json.dumps(OUTPUT_SCHEMA),
         "--no-session-persistence",
-        "--system-prompt", SYSTEM_PROMPT,
+        "--system-prompt", system_prompt(config),
     ]  # fmt: skip
 
 

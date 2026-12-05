@@ -24,6 +24,9 @@ DEFAULT_TEXT = """\
 # live ：写入下面各主题对应的受管歌单。
 mode = "trial"
 dj_model = "sonnet"
+# 标题、开场白等给听众看的文字用什么语言写。不写或写 "zh-Hans" 是简体中文；
+# 也可以写 "zh-Hant"、"ja"、"ko"、"en"，或一个简短的语言名。
+# language = "ja"
 
 [weather]
 enabled = true
@@ -81,6 +84,9 @@ voice = "点到为止地提这个日子，像老朋友记得你的习惯，不�
 """
 
 _TIME = re.compile(r"([01]\d|2[0-3]):([0-5]\d)")
+# ``language``: a tag such as "ja" or a short name such as "Deutsch" (any script);
+# letters, digits, spaces and hyphens only, at most 32 characters.
+_LANGUAGE = re.compile(r"[^\W_][\w -]{0,31}")
 # Occasions that are worth a special edition; plain solar terms are context only.
 SPECIAL_KINDS = {"jp_holiday", "cn_festival", "season_change", "anniversary", "jp_seasonal"}
 # Songs about "right now" an edition may have, all focus entries together, unless the
@@ -169,6 +175,11 @@ def validate(raw: dict) -> dict:
         and 0 <= new_share <= 1
     ):
         raise ConfigError("new_share must be a number between 0 and 1")
+    language = raw.get("language")
+    if language is not None:
+        if not isinstance(language, str) or not _LANGUAGE.fullmatch(language.strip()):
+            raise ConfigError('language must be a short language tag or name, such as "ja" or "en"')
+        language = language.strip()
     weather = raw.get("weather") or {}
     anniversaries = [
         {"date": str(a.get("date", "")), "name": str(a.get("name", "")).strip()}
@@ -178,6 +189,9 @@ def validate(raw: dict) -> dict:
     return {
         "mode": mode,
         "dj_model": str(raw.get("dj_model", "sonnet")),
+        # What the listener reads is written in this language (dj.system_prompt).
+        # None: Simplified Chinese, the prompt as it has always been.
+        "language": language,
         # Share of an edition that may be songs some show aired in the last three
         # days (rules.check_draft). Absent: such songs are warned about, not refused.
         "repeat_limit": float(repeat_limit) if repeat_limit is not None else None,
