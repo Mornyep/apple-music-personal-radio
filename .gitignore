@@ -61,5 +61,5 @@ docs/plans/
 *.sqlite3-shm
 
 # Cloudflare deployment files with real ids
-deploy/cloudflare/wrangler.local.jsonc
-deploy/cloudflare/.wrangler/
+deploy/remote-tunnel/wrangler.local.jsonc
+deploy/remote-tunnel/.wrangler/

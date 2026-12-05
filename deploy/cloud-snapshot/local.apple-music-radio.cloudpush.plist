@@ -7,7 +7,7 @@
 	<key>ProgramArguments</key>
 	<array>
 		<string>/bin/bash</string>
-		<string>/ABSOLUTE/PATH/TO/apple-music-radio/deploy/cloud/push-bundle.sh</string>
+		<string>/ABSOLUTE/PATH/TO/apple-music-radio/deploy/cloud-snapshot/push-bundle.sh</string>
 	</array>
 	<key>EnvironmentVariables</key>
 	<dict>

@@ -1,36 +1,37 @@
-PY ?= python3
+PY ?= .venv/bin/python
 
-.PHONY: help test test-all preflight preflight-ui
+.PHONY: help test coverage test-all preflight preflight-ui
 
 help:
-	@echo "make test         - fast suite (mocked logic); what GitHub CI runs"
-	@echo "make coverage     - fast suite + 100% coverage gate (no real account access)"
-	@echo "make test-all     - fast + live API suite (needs tokens for a signed-in account)"
-	@echo "make preflight    - PRE-RELEASE GATE: fast + live env check + live API suite"
-	@echo "make preflight-ui - NATIVE UI GATE: live Music.app playback paths (run on iMac AND mini,"
-	@echo "                    unlocked console session) before any UI-touching release"
+	@echo "make test         - fast suite (mocked logic, no account access); what GitHub CI runs"
+	@echo "make coverage     - fast suite with coverage; fails below fail_under (90%) in pyproject.toml"
+	@echo "make test-all     - fast + live API suite (needs a signed-in account; CHANGES it)"
+	@echo "make preflight    - upstream MCP server live gate: versions, fast suite, live env, live API"
+	@echo "make preflight-ui - upstream MCP server live gate for Music.app UI automation (unlocked Mac)"
 
-# Fast, deterministic, no account needed. Mirrors CI (-m 'not slow and not ui').
+# Fast, deterministic, no account needed. Mirrors CI (-m 'not slow and not ui and not ui_live').
 test:
 	$(PY) -m pytest -q
 
-# Fast suite with coverage. Enforces 100% (fail_under in pyproject); external
+# Fast suite with coverage. The floor is fail_under in pyproject.toml (90%); external
 # network is blocked in non-live tests, so this never touches a real account.
 coverage:
 	$(PY) -m pytest -q --cov=applemusic_mcp --cov-report=term-missing
 
-# Everything, including the live API mutation tests. Requires a developer token
-# (generate-token or harvested) + a media-user-token (`applemusic-mcp signin`)
-# for an account with an active subscription.
+# Everything, including the live API mutation tests of the upstream MCP server.
+# Requires a developer token (generated or harvested) and a media-user-token
+# (`applemusic-mcp login`) for an account with an active subscription. It changes that
+# account (test playlists, folders, ratings, a library add) and cleans up afterwards.
 test-all:
 	TEST_API=1 $(PY) -m pytest -o addopts="" -v
 
-# The gate to run before every release. See RELEASING.md.
+# Live checks of the upstream MCP server (src/applemusic_mcp/*.py), for changes to
+# that code. They change the signed-in account; the radio's own tests do not need them.
+# preflight: version surfaces, fast suite, live environment, live API suite.
 preflight:
-	./scripts/preflight.sh
+	PYTHON=$(PY) ./scripts/preflight.sh
 
-# Native Music.app UI-automation gate. Run on the iMac AND the mini (unlocked
-# console session, signed in) before any release that touches UI logic. Plays
-# muted. See RELEASING.md.
+# preflight-ui: native Music.app playback paths. Needs an unlocked console session,
+# signed in, with Accessibility granted to the terminal. Plays muted.
 preflight-ui:
-	./scripts/preflight-ui.sh
+	PYTHON=$(PY) ./scripts/preflight-ui.sh
