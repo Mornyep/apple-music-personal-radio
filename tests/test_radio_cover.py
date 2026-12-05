@@ -12,11 +12,11 @@ import sys
 import zlib
 from pathlib import Path
 
-import objc
 import pytest
 
 if sys.platform != "darwin":
     pytest.skip("cover rendering needs macOS Quartz/AppKit", allow_module_level=True)
+objc = pytest.importorskip("objc", reason="pyobjc is needed for off-screen rendering")
 Q = pytest.importorskip("Quartz", reason="pyobjc Quartz is needed for off-screen rendering")
 AppKit = pytest.importorskip("AppKit", reason="pyobjc AppKit is needed to draw text")
 
