@@ -140,6 +140,8 @@ def run(
         set_meta(db, "scout_last", stamp)
     if not names:
         return {"status": "skipped_no_subjects"}
+    if runner is None and config.get("dj_backend", "claude") != "claude":
+        return {"status": "skipped_backend"}  # the web search is Claude Code's own tool
     result = (runner or run_headless)(config, prompt_for(names, day))
     if not result["ok"]:
         return {"status": "failed", "code": result["code"]}

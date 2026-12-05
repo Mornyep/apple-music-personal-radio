@@ -91,13 +91,21 @@ Apple Music とのやり取りは Eric Pheterson さんの [applemusic-mcp](http
 
 ## はじめかた
 
-必要なもの：macOS、Python 3.11 以上、[uv](https://docs.astral.sh/uv/)、Apple Music のサブスクリプション、ログイン済みの [Claude Code](https://claude.com/claude-code)。
+必要なもの：macOS、Python 3.11 以上、[uv](https://docs.astral.sh/uv/)、Apple Music のサブスクリプション、ログイン済みの [Claude Code](https://claude.com/claude-code)。Claude Code の代わりに OpenAI の Codex CLI も選べますが、こちらは試験中で、本物の Codex ではまだ動かしていません。
 
 ```bash
 git clone https://github.com/Mornyep/apple-music-personal-radio.git apple-music-radio
 cd apple-music-radio
 uv sync
 ```
+
+いちばん簡単なのはブラウザでのセットアップです。次のコマンドでページが開くので、画面のとおりに進めてください。設定を選んで、ボタンを押していくだけです。
+
+```bash
+.venv/bin/apple-music-radio setup
+```
+
+同じことを手で進めるなら、こうです。
 
 1. Safari で music.apple.com にログインしてから：
 

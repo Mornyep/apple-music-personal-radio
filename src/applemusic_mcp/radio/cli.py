@@ -397,6 +397,9 @@ def main(argv=None) -> int:
     p_import.add_argument("path")
     p_import.add_argument("--dry-run", action="store_true")
     sub.add_parser("login")
+    p_setup = sub.add_parser("setup", help="set up in the browser, step by step")
+    p_setup.add_argument("--port", type=int, default=0)
+    p_setup.add_argument("--no-open", action="store_true", help="print the address only")
     p_ckey = sub.add_parser("cloud-key", help="create the bundle key in the keychain")
     p_ckey.add_argument("--print", action="store_true", help="write the key to stdout (pipe it)")
     p_cpack = sub.add_parser("cloud-pack", help="seal database + config into a bundle")
@@ -421,6 +424,10 @@ def main(argv=None) -> int:
     def emit(value) -> None:
         print(json.dumps(value, ensure_ascii=False, indent=2))
 
+    if args.command == "setup":  # before Store(): looking at the page creates nothing
+        from . import wizard
+
+        return wizard.serve(args.port, open_browser=not args.no_open)
     if args.command == "login":
         from ..cli import _login_safari
 

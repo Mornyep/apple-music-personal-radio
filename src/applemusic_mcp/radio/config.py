@@ -16,6 +16,7 @@ import tomllib
 from .store import default_dir
 
 FILE_NAME = "config.toml"
+DJ_BACKENDS = ("claude", "codex")
 
 DEFAULT_TEXT = """\
 # Apple Music 电台配置。只在本机，不进 git，不含任何密钥。改完保存即可，下次运行生效。
@@ -24,6 +25,9 @@ DEFAULT_TEXT = """\
 # live ：写入下面各主题对应的受管歌单。
 mode = "trial"
 dj_model = "sonnet"
+# DJ 由谁来跑："claude"（Claude Code，默认）或 "codex"（OpenAI Codex CLI，试验中）。
+# 用 codex 时 dj_model 要换成 Codex 的模型名，或者删掉那一行用 Codex 自己的默认。
+# dj_backend = "codex"
 # 标题、开场白等给听众看的文字用什么语言写。不写或写 "zh-Hans" 是简体中文；
 # 也可以写 "zh-Hant"、"ja"、"ko"、"en"，或一个简短的语言名。
 # language = "ja"
@@ -181,6 +185,9 @@ def validate(raw: dict) -> dict:
         isinstance(m, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,39}", m) for m in shadow
     ):
         raise ConfigError("taste.shadow must be a list of method names")
+    backend = raw.get("dj_backend", "claude")
+    if backend not in DJ_BACKENDS:
+        raise ConfigError("dj_backend must be one of: " + ", ".join(DJ_BACKENDS))
     language = raw.get("language")
     if language is not None:
         if not isinstance(language, str) or not _LANGUAGE.fullmatch(language.strip()):
@@ -194,7 +201,10 @@ def validate(raw: dict) -> dict:
     ]
     return {
         "mode": mode,
-        "dj_model": str(raw.get("dj_model", "sonnet")),
+        # Who runs the DJ (dj.run_headless), and with which of its models. Codex
+        # has its own model names: without one it uses its default.
+        "dj_backend": backend,
+        "dj_model": str(raw.get("dj_model", "sonnet" if backend == "claude" else "")),
         # What the listener reads is written in this language (dj.system_prompt).
         # None: Simplified Chinese, the prompt as it has always been.
         "language": language,

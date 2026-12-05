@@ -30,7 +30,7 @@ RUN_TIMEOUT = 600  # seconds one headless run may take
 RETRY_PAUSE = 60  # before the second attempt after a failed run
 TITLE_MAX, DESCRIPTION_MAX = 20, 90
 ALLOWED_TOOLS = ",".join(f"mcp__radio__{name}" for name in dj_server.TOOLS)
-FATAL = {"CLAUDE_NOT_FOUND", "USAGE_LIMIT", "NOT_LOGGED_IN"}  # a second try cannot help
+FATAL = {"CLAUDE_NOT_FOUND", "CODEX_NOT_FOUND", "USAGE_LIMIT", "NOT_LOGGED_IN"}  # a second try cannot help
 
 SYSTEM_PROMPT = """\
 你是一档私人电台的 DJ，只为一位听众做节目。每一期是一张歌单：你选歌、排顺序、起标题、写一两句开场白。
@@ -167,7 +167,12 @@ def build_command(binary: str, config: dict, theme_key: str, day: dt.date, promp
 
 def run_headless(config: dict, theme_key: str, day: dt.date, prompt: str) -> dict:
     """One headless DJ run. Returns ``{"ok": True, "draft", "info"}`` or
-    ``{"ok": False, "code", "info"}`` — never raises for a failed run."""
+    ``{"ok": False, "code", "info"}`` — never raises for a failed run.
+    Claude Code runs it unless ``dj_backend`` says otherwise."""
+    if config.get("dj_backend") == "codex":
+        from . import dj_codex
+
+        return dj_codex.run(config, theme_key, day, prompt)
     binary = claude_binary()
     if not binary:
         return {"ok": False, "code": "CLAUDE_NOT_FOUND", "info": {}}

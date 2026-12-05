@@ -91,13 +91,21 @@ flowchart LR
 
 ## 開始使用
 
-需要：macOS、Python 3.11 以上、[uv](https://docs.astral.sh/uv/)、Apple Music 訂閱、已登入的 [Claude Code](https://claude.com/claude-code)。
+需要：macOS、Python 3.11 以上、[uv](https://docs.astral.sh/uv/)、Apple Music 訂閱、已登入的 [Claude Code](https://claude.com/claude-code)。也可以不用 Claude Code，改用 OpenAI 的 Codex CLI，不過這條路還在試驗，沒有用真的 Codex 跑過。
 
 ```bash
 git clone https://github.com/Mornyep/apple-music-personal-radio.git apple-music-radio
 cd apple-music-radio
 uv sync
 ```
+
+最省事的是在瀏覽器裡設定。執行下面這條指令會打開一個頁面，照著頁面一步步來就行：選好設定，然後按按鈕。
+
+```bash
+.venv/bin/apple-music-radio setup
+```
+
+想自己一步步下指令的話，是這樣：
 
 1. 先在 Safari 登入 music.apple.com，再執行：
 

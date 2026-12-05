@@ -91,13 +91,21 @@ Apple Music과 주고받는 부분은 Eric Pheterson의 [applemusic-mcp](https:/
 
 ## 시작하기
 
-필요한 것: macOS, Python 3.11 이상, [uv](https://docs.astral.sh/uv/), Apple Music 구독, 로그인해 둔 [Claude Code](https://claude.com/claude-code).
+필요한 것: macOS, Python 3.11 이상, [uv](https://docs.astral.sh/uv/), Apple Music 구독, 로그인해 둔 [Claude Code](https://claude.com/claude-code). Claude Code 대신 OpenAI의 Codex CLI를 쓸 수도 있지만, 아직 시험 중이고 실제 Codex로 돌려 본 적은 없습니다.
 
 ```bash
 git clone https://github.com/Mornyep/apple-music-personal-radio.git apple-music-radio
 cd apple-music-radio
 uv sync
 ```
+
+가장 쉬운 방법은 브라우저에서 설정하는 것입니다. 아래 명령을 실행하면 페이지가 열리니 화면대로 따라가면 됩니다. 설정을 고르고 버튼을 누르기만 하면 됩니다.
+
+```bash
+.venv/bin/apple-music-radio setup
+```
+
+같은 일을 직접 명령으로 하려면 이렇게 합니다.
 
 1. Safari에서 music.apple.com에 로그인한 다음 실행합니다.
 

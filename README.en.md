@@ -91,13 +91,21 @@ Talking to Apple Music is handled by Eric Pheterson's [applemusic-mcp](https://g
 
 ## Getting started
 
-You need macOS, Python 3.11 or later, [uv](https://docs.astral.sh/uv/), an Apple Music subscription, and [Claude Code](https://claude.com/claude-code) with your account signed in.
+You need macOS, Python 3.11 or later, [uv](https://docs.astral.sh/uv/), an Apple Music subscription, and [Claude Code](https://claude.com/claude-code) with your account signed in. You can use OpenAI's Codex CLI instead of Claude Code, but that path is experimental and has not been run against a real Codex yet.
 
 ```bash
 git clone https://github.com/Mornyep/apple-music-personal-radio.git apple-music-radio
 cd apple-music-radio
 uv sync
 ```
+
+The easy way is to set up in the browser. This command opens a page; follow it step by step. You pick your settings and press the buttons.
+
+```bash
+.venv/bin/apple-music-radio setup
+```
+
+To do the same by hand:
 
 1. Sign in to music.apple.com in Safari, then run:
 
