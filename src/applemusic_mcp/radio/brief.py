@@ -9,12 +9,14 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import logging
 import math
 from typing import Optional
 
 from . import editions, feedback, focus, pool, report
 from .store import Store, set_meta
 
+logger = logging.getLogger(__name__)
 WEEKDAYS = "周一 周二 周三 周四 周五 周六 周日".split()
 RULES = [
     "曲数以 target_tracks 为准，必须在 track_range 之内。",
@@ -189,6 +191,21 @@ def new_picks_for(store: Store, theme_key: str, day: dt.date) -> Optional[dict]:
         return None
 
 
+def taste_shadow(store: Store, config: dict, theme_key: str, day: dt.date, tracks: list) -> None:
+    """Let the taste methods named in ``[taste] shadow`` score the pool on the side
+    (``taste.shadow``). Off by default; never changes the pool, never at the cost of
+    the briefing."""
+    methods = (config.get("taste") or {}).get("shadow") or ()
+    if not methods:
+        return
+    try:
+        from .taste import shadow
+
+        shadow.record(store, methods, day, brief_id(theme_key, day), tracks)
+    except Exception as exc:
+        logger.warning("taste shadow skipped (%s)", type(exc).__name__)
+
+
 def brief_id(theme_key: str, day: dt.date) -> str:
     """A short mark that only somebody who read this edition's briefing can know.
     The DJ hands it back with its draft (``dj.OUTPUT_SCHEMA``); a draft without it
@@ -340,6 +357,7 @@ def build(store: Store, config: dict, theme_key: str, day: dt.date, pool_size: i
         )
         if picks:
             keep_new_picks(store, theme_key, day, picks)
+    taste_shadow(store, config, theme_key, day, candidates["tracks"])
     return {
         "edition": {
             "theme": theme_key,

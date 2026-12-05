@@ -21,6 +21,7 @@
     apple-music-radio import-history PATH [--dry-run]   Apple privacy export
     apple-music-radio login                   re-read the session from a signed-in Safari
     apple-music-radio agent print|install|uninstall|status [--name tick|dj]
+    apple-music-radio taste list|eval [--methods a,b] [--out FILE] [--db PATH]   taste methods
 
 Only ``setup-playlists`` and, in live mode, ``dj-tick`` / ``edition`` write to the
 Apple Music account — and only to the radio's own playlists.
@@ -324,6 +325,34 @@ def lock_held(name: str) -> bool:
     return False
 
 
+def taste_command(args, emit) -> int:
+    """``taste list`` / ``taste eval``. The database is opened read-only and never
+    created; the report carries numbers and method names only (taste/evaluate.py)."""
+    from .store import DB_NAME
+    from .taste import evaluate, registry
+    from .taste.readonly import DatabaseNotFound, ReadOnlyStore
+
+    if args.action == "list":
+        emit(registry.describe())
+        return 0
+    wanted = [m.strip() for m in args.methods.split(",") if m.strip()]
+    unknown = [m for m in wanted if m not in registry.names()]
+    if unknown:
+        emit({"status": "error", "code": "UNKNOWN_METHOD", "methods": registry.names()})
+        return 2
+    try:
+        store = ReadOnlyStore(Path(args.db) if args.db else default_dir() / DB_NAME)
+    except DatabaseNotFound:
+        emit({"status": "error", "code": "DATABASE_NOT_FOUND"})
+        return 1
+    resamples = args.resamples or evaluate.RESAMPLES
+    result = evaluate.evaluate(store, wanted or None, resamples=resamples)
+    if args.out:
+        Path(args.out).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    emit(result)
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="apple-music-radio", description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -381,6 +410,12 @@ def main(argv=None) -> int:
     p_agent = sub.add_parser("agent")
     p_agent.add_argument("action", choices=["print", "install", "uninstall", "status"])
     p_agent.add_argument("--name", choices=sorted(AGENTS), default="tick")
+    p_taste = sub.add_parser("taste", help="taste methods: list them, or replay the editions")
+    p_taste.add_argument("action", choices=["list", "eval"])
+    p_taste.add_argument("--methods", default="", help="comma-separated names (default: all)")
+    p_taste.add_argument("--out", default="", help="also write the report to this file")
+    p_taste.add_argument("--db", default="", help="database to read (opened read-only)")
+    p_taste.add_argument("--resamples", type=int, default=0, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
 
     def emit(value) -> None:
@@ -393,6 +428,8 @@ def main(argv=None) -> int:
     if args.command == "agent":
         emit(agent(args.action, args.name))
         return 0
+    if args.command == "taste":  # before Store(): an evaluation must not create or migrate
+        return taste_command(args, emit)
 
     if args.command in ("cloud-key", "cloud-pack", "cloud-unpack"):
         from . import cloudsync

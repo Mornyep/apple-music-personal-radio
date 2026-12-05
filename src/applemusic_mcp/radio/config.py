@@ -169,6 +169,12 @@ def validate(raw: dict) -> dict:
         and 0 <= new_share <= 1
     ):
         raise ConfigError("new_share must be a number between 0 and 1")
+    taste = raw.get("taste", {})
+    shadow = taste.get("shadow", []) if isinstance(taste, dict) else None
+    if not isinstance(shadow, list) or not all(
+        isinstance(m, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,39}", m) for m in shadow
+    ):
+        raise ConfigError("taste.shadow must be a list of method names")
     weather = raw.get("weather") or {}
     anniversaries = [
         {"date": str(a.get("date", "")), "name": str(a.get("name", "")).strip()}
@@ -205,6 +211,9 @@ def validate(raw: dict) -> dict:
         "anniversaries": [a for a in anniversaries if re.fullmatch(r"\d\d-\d\d", a["date"])],
         # checked where it is used (radio/remote.py); absent means "local only"
         "remote": dict(raw.get("remote") or {}) if isinstance(raw.get("remote"), dict) else {},
+        # Taste methods that score each briefing's pool on the side (radio/taste/shadow.py);
+        # nothing they say reaches the pool, the briefing or the DJ. Empty: off.
+        "taste": {"shadow": list(dict.fromkeys(shadow))},
     }
 
 
