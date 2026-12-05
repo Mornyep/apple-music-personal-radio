@@ -200,7 +200,9 @@ def add_pairing_page(
         now = time.monotonic()
         if len(last_try) > 1000:
             last_try.clear()
-        if now - last_try.get(waiting["number"], 0.0) < min_gap:
+        # None, not 0.0: the monotonic clock itself can be below min_gap soon after boot
+        last = last_try.get(waiting["number"])
+        if last is not None and now - last < min_gap:
             return _page(form(txn, waiting, "太快了，请稍等一下再试。"), 429)
         last_try[waiting["number"]] = now
         if not remote_auth.check_pairing_code(store, txn, typed):

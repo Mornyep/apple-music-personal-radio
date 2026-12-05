@@ -1,5 +1,6 @@
 import datetime as dt
 import json
+import sys
 
 import pytest
 import tomllib
@@ -403,6 +404,7 @@ def test_the_djs_choice_of_look_and_motif_wins():
     assert scene.style_for("随便听听", "", "夏", look="neon", motif="ufo") == ("vivid", None)
 
 
+@pytest.mark.skipif(sys.platform != "darwin", reason="cover rendering needs macOS Quartz/AppKit")
 def test_a_scene_playlist_gets_its_cover(store, settings, account, monkeypatch, tmp_path):
     from applemusic_mcp.radio import artwork
 

@@ -8,6 +8,11 @@ import pytest
 
 from applemusic_mcp.radio import almanac
 
+# The lunar calendar comes from macOS's Foundation; elsewhere ``lunar`` is None by design.
+needs_lunar = pytest.mark.skipif(
+    almanac._Foundation is None, reason="the lunar calendar needs macOS Foundation (pyobjc)"
+)
+
 D = dt.date.fromisoformat
 
 
@@ -29,6 +34,7 @@ def _holidays(year):
 # --- Chinese festivals / lunar calendar ---------------------------------------------------
 
 
+@needs_lunar
 @pytest.mark.parametrize(
     "day, name",
     [
@@ -50,11 +56,13 @@ def test_chinese_festivals(day, name):
     assert name in _kinds(almanac.day_facts(D(day)), "cn_festival")
 
 
+@needs_lunar
 def test_chuxi_is_only_the_eve():
     assert "除夕" not in _kinds(almanac.day_facts(D("2027-02-04")), "cn_festival")
     assert "除夕" in _kinds(almanac.day_facts(D("2026-02-16")), "cn_festival")
 
 
+@needs_lunar
 def test_lunar_label_and_leap_months():
     assert almanac.day_facts(D("2026-11-10"))["lunar"] == {
         "month": 10,
@@ -69,6 +77,7 @@ def test_lunar_label_and_leap_months():
     assert almanac.day_facts(D("2026-12-22"))["lunar"]["label"] == "冬月十四"
 
 
+@needs_lunar
 def test_leap_month_does_not_repeat_festival():
     # 2028 has a leap 5th month: 端午 is on the regular 5/5 (05-28), not the leap one (06-27).
     assert "端午节" in _kinds(almanac.day_facts(D("2028-05-28")), "cn_festival")
