@@ -78,9 +78,10 @@ apple-music-assistant = "applemusic_mcp.safe_server:main"
 apple-music-radio = "applemusic_mcp.radio.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/epheterson/applemusic-mcp"
-Repository = "https://github.com/epheterson/applemusic-mcp"
-Issues = "https://github.com/epheterson/applemusic-mcp/issues"
+Homepage = "https://github.com/Mornyep/apple-music-personal-radio"
+Repository = "https://github.com/Mornyep/apple-music-personal-radio"
+Issues = "https://github.com/Mornyep/apple-music-personal-radio/issues"
+Upstream = "https://github.com/epheterson/applemusic-mcp"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/applemusic_mcp"]

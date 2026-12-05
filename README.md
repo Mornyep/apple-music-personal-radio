@@ -38,7 +38,7 @@
 ## 安装和第一期
 
 ```bash
-git clone <本仓库地址> apple-music-radio
+git clone https://github.com/Mornyep/apple-music-personal-radio.git apple-music-radio
 cd apple-music-radio
 uv sync            # 或：python -m venv .venv && .venv/bin/pip install -e .
 ```
