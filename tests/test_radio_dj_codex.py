@@ -3,6 +3,7 @@ Codex; the command line and the reading of its output are what is tested."""
 
 import datetime as dt
 import json
+import os
 import subprocess
 import tomllib
 import types
@@ -142,7 +143,7 @@ def test_a_run_returns_the_draft_and_what_it_cost(home, monkeypatch):
     assert seen["input"] == "请制作" and seen["timeout"] == dj.RUN_TIMEOUT
     assert seen["schema"] == dj.OUTPUT_SCHEMA
     assert "SECRET_THING" not in seen["env"] and seen["env"]["CODEX_HOME"] == "/codex-home"
-    assert seen["env"]["PATH"].split(":")[0] == "/opt/bin"
+    assert seen["env"]["PATH"].split(os.pathsep)[0] == str(Path("/opt/bin/codex").parent)
     assert str(seen["cwd"]).endswith("dj-workdir")
 
 

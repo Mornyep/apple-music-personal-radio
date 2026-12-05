@@ -3,6 +3,7 @@
 import json
 import os
 import socket
+import sys
 from unittest.mock import patch
 
 import pytest
@@ -364,3 +365,33 @@ def mock_api_headers(mock_developer_token, mock_user_token):
         "Music-User-Token": mock_user_token,
         "Content-Type": "application/json",
     }
+
+
+# --- Windows ----------------------------------------------------------------------------------
+# The radio's tests also run on Windows (see the workflow). These describe things
+# that only exist on the Mac or on POSIX, so they are skipped there, each for its reason.
+_NOT_ON_WINDOWS = {
+    "tests/test_radio_calendar.py": "pins the time zone with time.tzset",
+    "tests/test_radio_dashboard.py": "pins the time zone with time.tzset",
+    "tests/test_radio_review.py": "pins the time zone with time.tzset",
+    "test_daily_plays_takes_the_largest_source_not_the_sum": "pins the time zone with time.tzset",
+    "test_pool_gives_calendar_days_ago_so_nobody_does_date_arithmetic": "pins the time zone",
+    "test_music_another_cover_run_is_using_is_not_quit": "the Music app's cover lock (fcntl)",
+    "test_lock_held_sees_a_run_in_progress": "takes the lock with fcntl itself",
+    "test_agent_print_does_not_touch_launchd": "launchd",
+    "test_agent_install_and_uninstall_use_launchctl": "launchd",
+    "test_a_run_past_its_hard_limit_still_cleans_up": "SIGALRM; the scheduled task has the limit",
+    "test_review_and_dashboard_commands": "asserts POSIX file modes",
+    "test_creates_private_database_and_schema": "asserts POSIX file modes",
+    "test_run_headless_success_and_environment": "asserts the POSIX child environment",
+}
+
+
+def pytest_collection_modifyitems(config, items):
+    if sys.platform != "win32":
+        return
+    for item in items:
+        path = item.nodeid.split("::")[0].replace("\\", "/")
+        reason = _NOT_ON_WINDOWS.get(path) or _NOT_ON_WINDOWS.get(item.originalname or item.name)
+        if reason:
+            item.add_marker(pytest.mark.skip(reason=f"not on Windows: {reason}"))

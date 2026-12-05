@@ -356,6 +356,12 @@ def taste_command(args, emit) -> int:
 
 
 def main(argv=None) -> int:
+    if sys.platform == "win32":  # a Windows console is rarely UTF-8; the radio prints Chinese
+        for stream in (sys.stdout, sys.stderr):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
     parser = argparse.ArgumentParser(prog="apple-music-radio", description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
     p_status = sub.add_parser("status")

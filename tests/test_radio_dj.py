@@ -145,7 +145,7 @@ def test_dj_server_offers_only_its_listed_read_only_tools():
     assert all(
         t.annotations.readOnlyHint is True and t.annotations.destructiveHint is False for t in tools
     )
-    source = open(dj_server.__file__).read()
+    source = open(dj_server.__file__, encoding="utf-8").read()
     assert "AccountWriter" not in source and "editions.publish" not in source
 
 

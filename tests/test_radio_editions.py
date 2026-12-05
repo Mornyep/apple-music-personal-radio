@@ -72,8 +72,9 @@ def test_config_file_is_created_then_respected(tmp_path):
     file = tmp_path / "cfg" / "config.toml"
     assert config.load(file)["mode"] == "trial" and file.exists()
     file.write_text(
-        file.read_text().replace('tracks = 20\nscene = "早上', 'tracks = 12\nscene = "早上')
-        + '\n[[anniversaries]]\ndate = "03-14"\nname = "纪念日"\n[[anniversaries]]\ndate = "bad"\nname = "x"\n'
+        file.read_text(encoding="utf-8").replace('tracks = 20\nscene = "早上', 'tracks = 12\nscene = "早上')
+        + '\n[[anniversaries]]\ndate = "03-14"\nname = "纪念日"\n[[anniversaries]]\ndate = "bad"\nname = "x"\n',
+        encoding="utf-8",
     )
     loaded = config.load(file)
     assert loaded["themes"]["commute"]["tracks"] == 12
@@ -97,7 +98,7 @@ def test_config_file_is_created_then_respected(tmp_path):
 )
 def test_config_rejects_bad_values(tmp_path, broken, message):
     file = tmp_path / "config.toml"
-    file.write_text(broken)
+    file.write_text(broken, encoding="utf-8")
     with pytest.raises(config.ConfigError, match=message):
         config.load(file)
     file.write_text("not [ toml")
