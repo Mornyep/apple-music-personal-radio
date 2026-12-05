@@ -1,42 +1,97 @@
-# Apple Music personal radio
+<p align="center">
+  <img src="docs/assets/cover-commute.png" alt="朝の通勤ラジオのカバー" width="170">
+  <img src="docs/assets/cover-lunch.png" alt="昼休みラジオのカバー" width="170">
+  <img src="docs/assets/cover-night.png" alt="深夜ラジオのカバー" width="170">
+</p>
 
-English · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+<h1 align="center">Apple Music パーソナルラジオ</h1>
 
-At set times every day, it makes a new edition of a playlist for you and puts it in your own Apple Music account. One for the commute, one for lunch, one before bed, and an extra one on holidays.
+<p align="center">
+  毎日決まった時間に、自分の Apple Music に今日のプレイリストが届きます。<br>
+  選曲するのは Claude。聴いた曲、飛ばした曲、今日の天気と予定を見て決めます。
+</p>
 
-Claude picks the songs. It first looks at what you've played and skipped lately, today's weather and what's on your calendar. Then it chooses the songs, puts them in order, gives the edition a title and writes a line or two to open it. When you open Music on your phone, the playlist has already changed.
+<p align="center">
+  <a href="https://github.com/Mornyep/apple-music-personal-radio/actions/workflows/test.yml"><img src="https://github.com/Mornyep/apple-music-personal-radio/actions/workflows/test.yml/badge.svg" alt="tests"></a>
+  <a href="https://github.com/Mornyep/apple-music-personal-radio/releases"><img src="https://img.shields.io/github/v/release/Mornyep/apple-music-personal-radio?label=release" alt="release"></a>
+  <img src="https://img.shields.io/badge/macOS-only-blue" alt="macOS only">
+  <img src="https://img.shields.io/badge/python-3.11%2B-blue" alt="Python 3.11+">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT"></a>
+</p>
 
-I built this because the recommendations in Apple Music don't know I have an exam today, or that it's raining outside. I've used it myself for over a month, and now I'm putting it out there. So far it has only run on one Mac and one account, both mine. Please read the [limitations](#limitations) before you install it.
+<p align="center">
+  日本語 · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.en.md">English</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.ko.md">한국어</a>
+</p>
 
-This project is built on Eric Pheterson's [applemusic-mcp](https://github.com/epheterson/applemusic-mcp). That project handles talking to Apple Music; this one adds the radio. The upstream README is kept at [docs/upstream-README.md](docs/upstream-README.md).
+---
 
-## How it works
+Apple Music のおすすめは、今日が試験の日だということも、外が雨だということも知りません。それが物足りなくて作りました。
 
-**Each show is one fixed playlist that gets a new edition every day.** By default there's a commute show (07:00), a lunch show (11:30), a late-night show (21:30), and a Special that only gets a new edition on holidays, at the turn of a season and on your own anniversaries. Times, track counts and tone all live in one config file. If you want to add a "workout" show or drop lunch, you change a few lines.
+上のカバーは、このプロジェクトが実際に描いたものです（番組名と一言はサンプル）。
 
-**The DJ can look but can't touch.** Every tool Claude gets is read-only. What it hands in is a draft, and the program checks it: is the track count right, can every song play in your region, are there duplicates, is there anything you said you don't want to hear. Only after the draft passes does a separate piece of code write it to the playlist. Then it reads the playlist back to check the order.
+> 作者が毎日使っていますが、動かしたのは Mac 1 台、アカウント 1 つだけです。入れる前に[制限](#制限)を読んでください。
 
-**You can set a few hard rules.** How much of an edition can be songs played in the last three days, how much can be new songs you've never heard, and how many songs can be about "right now". If a draft goes over, it gets sent back to be redone. If it fails twice, the program builds an edition from the rules on its own to fill the slot, and lets you know.
+## 1 日の流れ
 
-**It remembers how you react.** Play and skip counts, and things you say in chat like "love this one" or "stop playing this artist", all affect the next edition.
+| 時刻 | 番組 | こんな回になります |
+|---|---|---|
+| 07:00 | 通勤 | 起き抜けに聴ける曲から始めて、少しずつ目を覚ます 20 曲 |
+| 11:30 | 昼休み | いつもと違う曲を混ぜた 15 曲 |
+| 21:30 | 深夜 | 寝るまでの時間に合わせて、だんだん静かになる 25 曲 |
+| 祝日・季節の変わり目・記念日 | 特別番組 | その日にちなんだ 20 曲 |
 
-**"Right now".** The anime you're watching this week, a concert you're going to, today's exam: tell it, and every edition during that time will include a few related songs. It stops on its own when the time is up.
+番組は 1 つにつきプレイリストが 1 つ。時間になると中身が今日の回に入れ替わり、タイトルと一言、カバーも新しくなります。時刻も曲数も話し方も設定ファイルで変えられます。「筋トレ」を足すのも、昼休みを消すのも数行です。
 
-The rest: each edition gets a cover drawn from the weather and the date. There are weekly and monthly recaps. Songs the radio brought into your library are cleaned out on their own if a week goes by and you haven't played them again or starred them. And in Claude you can ask "what have I been listening to lately" or have it make a playlist on the spot.
+## できること
 
-## Limitations
+**選ぶ**
 
-- **Mac only.** Reading play counts, uploading covers, reading the calendar and running on a schedule all depend on macOS.
-- **You need an Apple Music subscription and [Claude Code](https://claude.com/claude-code).** The DJ runs on your own Claude usage, one or two runs per edition.
-- **It uses private APIs from the Apple Music web player.** You don't need a developer account, but it could stop working at any time, and it may not comply with Apple's terms of service. Whether to use it is up to you. When your sign-in expires, it sends a notification instead of quietly stopping.
-- **It changes your account.** Once it's live, it rewrites the radio's own playlists and adds songs to your library. It also removes songs it brought in that you haven't played again. Right after install it's in trial mode and writes nothing.
-- **Languages other than Chinese are only half done.** Put `language = "ja"` in the config and the DJ writes titles and intros in Japanese. Stand-in editions, system notifications, and the weekday and weather on covers are still in Chinese. Solar terms and holidays are based on Japan's and China's.
-- It isn't on PyPI. The `applemusic-mcp` package there is the upstream project and has no radio.
-- Running in the cloud (the two cloud folders in `deploy/`) is still experimental. For now it can only make drafts, not publish.
+- 再生回数、スキップ、お気に入り、最近聴いた曲をもとに候補を作り、Claude が選んで並べます
+- その日の天気、祝日や節気、カレンダーの予定も材料にします
+- 「今ハマっているもの」を登録できます。追っているアニメ、行く予定のライブ、今日の試験。期間中は毎回数曲入り、期限が来たら自動で終わります
 
-## Install
+**守る**
 
-You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/).
+- DJ（Claude）に渡すのは読み取り専用のツールだけ。出てくるのは下書きです
+- 下書きはコードが検査します。曲数、自分の地域で再生できるか、重複、「もう流さないで」と言った曲
+- 上限も決められます。直近 3 日に流した曲の割合、初めて聴く曲の割合、「今ハマっているもの」の曲数
+- 通ったものだけを別のコードがプレイリストに書き込み、書いたあと読み直して順番を確かめます
+- 2 回続けて通らなければ、ルールだけで組んだ代打の回を出して通知します
+
+**覚える**
+
+- 聴いたか飛ばしたかは次の回に反映されます
+- Claude との会話で「この曲好き」「このアーティストはもういい」と言えば、それも残ります
+- ラジオがライブラリに入れた曲は、1 週間聴かず、スターも付けなければ自動で片付けます
+
+**そのほか**
+
+- 回ごとに天気と日付から描くカバー
+- 週ごと・月ごとの振り返り
+- Claude に「最近なに聴いてる？」と聞く、その場でプレイリストを作ってもらう
+- スマホの Claude から自宅の Mac のラジオにつなぐ（[任意の設定](docs/ja/deploy.md)）
+
+## しくみ
+
+```mermaid
+flowchart LR
+    A["ミュージック App<br>Apple Music Web"] -->|再生・スキップ| B[("手元の<br>データベース")]
+    W["天気・暦・カレンダー"] --> C
+    B --> C["ブリーフィング"]
+    C --> D["DJ（Claude）<br>読み取り専用"]
+    D -->|下書き| E{"コードが検査"}
+    E -->|やり直し| D
+    E -->|合格| F["プレイリストに書き込み<br>読み直して確認"]
+    F --> A
+```
+
+全部、自分の Mac の上で動きます。定時の起動は launchd です。
+
+Apple Music とのやり取りは Eric Pheterson さんの [applemusic-mcp](https://github.com/epheterson/applemusic-mcp) に任せていて、このリポジトリはその上にラジオを載せたフォークです。元の説明は [docs/upstream-README.md](docs/upstream-README.md) にあります。
+
+## はじめかた
+
+必要なもの：macOS、Python 3.11 以上、[uv](https://docs.astral.sh/uv/)、Apple Music のサブスクリプション、ログイン済みの [Claude Code](https://claude.com/claude-code)。
 
 ```bash
 git clone https://github.com/Mornyep/apple-music-personal-radio.git apple-music-radio
@@ -44,33 +99,33 @@ cd apple-music-radio
 uv sync
 ```
 
-1. Sign in to music.apple.com in Safari, then run:
+1. Safari で music.apple.com にログインしてから：
 
    ```bash
    .venv/bin/apple-music-radio login
    ```
 
-2. Check the status. The first run creates a config file at `~/Library/Application Support/apple-music-radio/config.toml`. Open it, set the weather to your city, and change the show times to fit your day.
+2. 状態を見ます。初回に設定ファイル `~/Library/Application Support/apple-music-radio/config.toml` ができるので、開いて天気の地点と番組の時刻を自分に合わせます。
 
    ```bash
    .venv/bin/apple-music-radio status
    ```
 
-3. Read in your listening history:
+3. 再生履歴を取り込みます。
 
    ```bash
    .venv/bin/apple-music-radio collect
    .venv/bin/apple-music-radio sync --backfill
    ```
 
-4. Make a test edition. This step doesn't change your account:
+4. 試しに 1 回作ります。この段階ではアカウントに何も書きません。
 
    ```bash
    .venv/bin/apple-music-radio edition commute
    .venv/bin/apple-music-radio editions
    ```
 
-5. Go live once you're happy with it:
+5. 気に入ったら本番にします。
 
    ```bash
    .venv/bin/apple-music-radio setup-playlists
@@ -79,32 +134,71 @@ uv sync
    .venv/bin/apple-music-radio agent install --name dj
    ```
 
-The first time it runs on schedule, macOS asks whether it may control Music and read Calendar. Click Allow.
+最初の定時実行で、macOS が「ミュージック」の操作と「カレンダー」の読み取りを許可するか聞いてきます。許可してください。
 
-To stop using it: `agent uninstall --name dj`, `agent uninstall --name tick`, then `mode trial`.
+やめるときは `agent uninstall --name dj`、`agent uninstall --name tick`、`mode trial` の順です。
 
-## Your data
+## 設定
 
-Everything stays on your Mac: one SQLite database and one config file, with your sign-in kept in the system Keychain. There's no server of mine and no analytics.
+`config.toml` はこういう形です。日本語で書かせたいときは、いちばん上に `language` を足します。
 
-By default, only three things leave your Mac: requests to Apple Music; the briefing handed to Claude when the DJ works, which has a summary of your taste and the list of candidate songs; and your latitude and longitude when it checks the weather. From your calendar it only reads titles and times, and you can turn that off. If you also set up the optional tunnel for reaching the radio from your phone, Cloudflare can see what passes through it.
+```toml
+language = "ja"          # DJ が書くタイトル・一言・選曲理由の言語
 
-## Help tune the taste
+[weather]
+enabled = true
+name = "東京"
+latitude = 35.68
+longitude = 139.76
 
-I haven't solved how to tell whether you'll like a song. This is especially true for new songs you've never heard: right now every approach is about as good as guessing.
+[themes.commute]
+program = "朝の通勤ラジオ"
+refresh = "07:00"
+tracks = 20
+scene = "家を出て、通勤の途中。まだ眠いので少しずつ。"
+voice = "すっきり、軽め、口数は少なく。"
+```
 
-So I made this part easy to swap out. One function is one scoring method, and one command tests how accurate it is on your own listening history. The report only has numbers, no song titles, so it's safe to post.
+出来合いの例は [`presets/`](presets/) に置いてあります。
 
-If you listen to very different things than I do, your results are especially useful to this project. To learn how to write a method, test it and send it in, see [Taste methods](docs/taste.md) and [Contributing](CONTRIBUTING.md).
+## 好みの推定を一緒に育てる
 
-## More
+「この曲を気に入るかどうか」を当てる部分は、まだうまくできていません。作者のデータでは、どの方法も単純な再生回数に勝てず、初めて聴く曲については当てずっぽうと区別がつきません。
 
-- [Optional deployments](docs/deploy.md): connecting from your phone to your Mac at home; running in the cloud (experimental)
-- All commands: `apple-music-radio --help`
-- Development: `uv sync --all-extras --dev`, then `make test`
+そこで、この部分は差し替えられるようにしました。
 
-## License
+- 関数を 1 つ書けば、それが 1 つの推定メソッドです
+- `apple-music-radio taste eval` で、自分の再生履歴を使って当たり具合を測れます
+- 出てくるレポートは数字だけです。曲名もアーティスト名も入らないので、そのまま貼れます
 
-MIT, see [LICENSE](LICENSE). Projects this uses or drew on are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+J-POP 中心の人、クラシックの人、ヒップホップの人。作者と聴くものが違う人の結果ほど助かります。書き方は[好み推定メソッド](docs/ja/taste.md)、出し方は[コントリビュート](docs/ja/CONTRIBUTING.md)にあります。
 
-This project is not affiliated with Apple or Anthropic. Apple Music is a trademark of Apple Inc.
+## 制限
+
+- **Mac でしか動きません。** 再生回数の読み取り、カバーのアップロード、カレンダー、定時実行が macOS 頼みです。
+- **Claude の利用枠を使います。** 番組 1 回につき、実行は 1〜2 回です。
+- **Apple Music の Web 版の非公開 API を使っています。** 開発者アカウントは要りませんが、いつ使えなくなってもおかしくなく、Apple の利用規約に合わない可能性もあります。使うかどうかは自分で決めてください。ログインが切れたときは通知が出ます。
+- **アカウントを書き換えます。** 本番にすると、ラジオ用のプレイリストを書き換え、曲をライブラリに追加し、聴かなかった曲を片付けます。入れた直後は試運転モードで、何も書きません。
+- **日本語対応は途中です。** `language = "ja"` で DJ の文章は日本語になりますが、代打の回、通知、カバーの曜日と天気は中国語のままです。日本語での出力を本物の DJ で試したことはまだありません。祝日と節気は日本と中国のものを使います。
+- **PyPI にはありません。** PyPI の `applemusic-mcp` は上流のパッケージで、ラジオは入っていません。
+- クラウドで動かす仕組み（`deploy/` の cloud 2 つ）は試験中で、下書きを作るところまでです。
+
+## データの扱い
+
+データは全部、自分の Mac にあります。SQLite のデータベースと設定ファイルが 1 つずつ、ログイン情報はキーチェーンです。作者のサーバーも、利用状況の収集もありません。
+
+デフォルトで外に出るのは 3 つだけです。Apple Music へのリクエスト。DJ に渡すブリーフィング（好みの概要と候補曲）。天気を調べるときの緯度・経度。カレンダーはタイトルと時刻しか読まず、オフにもできます。スマホからつなぐトンネルを入れた場合は、そこを通る内容が Cloudflare からも見えます。
+
+## ドキュメント
+
+- [好み推定メソッド](docs/ja/taste.md)：書き方、測り方、レポートの読み方
+- [コントリビュート](docs/ja/CONTRIBUTING.md)
+- [任意のデプロイ](docs/ja/deploy.md)：スマホから自宅の Mac へ／クラウド実行（試験中）
+- コマンド一覧：`apple-music-radio --help`
+- 開発：`uv sync --all-extras --dev` のあと `make test`
+
+## ライセンス
+
+MIT（[LICENSE](LICENSE)）。使わせてもらったもの、参考にしたものは [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) にまとめています。
+
+Apple、Anthropic とは関係のないプロジェクトです。Apple Music は Apple Inc. の商標です。

@@ -1,6 +1,6 @@
 # 好み推定メソッド
 
-[English](../taste.md) · [简体中文](../zh-Hans/taste.md) · [繁體中文](../zh-Hant/taste.md) · 日本語 · [한국어](../ko/taste.md)
+日本語 · [简体中文](../zh-Hans/taste.md) · [English](../en/taste.md) · [繁體中文](../zh-Hant/taste.md) · [한국어](../ko/taste.md)
 
 「好み推定メソッド」は、曲に点数を付ける関数です。ある時点までの再生履歴と曲のリストを渡すと、それぞれの曲をどれくらいの確率で聴きそうかを返します。
 

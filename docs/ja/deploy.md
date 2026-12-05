@@ -1,6 +1,6 @@
 # オプションのデプロイ
 
-[English](../deploy.md) · [简体中文](../zh-Hans/deploy.md) · [繁體中文](../zh-Hant/deploy.md) · 日本語 · [한국어](../ko/deploy.md)
+日本語 · [简体中文](../zh-Hans/deploy.md) · [English](../en/deploy.md) · [繁體中文](../zh-Hant/deploy.md) · [한국어](../ko/deploy.md)
 
 ここにあるものはどれも必須ではありません。ラジオ自体は Mac だけで動きます。
 

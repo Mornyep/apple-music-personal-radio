@@ -1,6 +1,6 @@
 # 選用的部署
 
-[English](../deploy.md) · [简体中文](../zh-Hans/deploy.md) · 繁體中文 · [日本語](../ja/deploy.md) · [한국어](../ko/deploy.md)
+[日本語](../ja/deploy.md) · [简体中文](../zh-Hans/deploy.md) · [English](../en/deploy.md) · 繁體中文 · [한국어](../ko/deploy.md)
 
 這裡的東西都不是必要的。電台本身只靠你的 Mac 就能跑。
 

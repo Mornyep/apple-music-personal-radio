@@ -1,6 +1,6 @@
 # Taste methods
 
-English · [简体中文](zh-Hans/taste.md) · [繁體中文](zh-Hant/taste.md) · [日本語](ja/taste.md) · [한국어](ko/taste.md)
+[日本語](../ja/taste.md) · [简体中文](../zh-Hans/taste.md) · English · [繁體中文](../zh-Hant/taste.md) · [한국어](../ko/taste.md)
 
 A "taste method" is a function that scores songs. You give it your listening history up to some moment, plus a batch of songs, and it says how likely you are to play each one.
 
@@ -97,4 +97,4 @@ From then on, every time an edition is made, it records the scores this method g
 
 `report.json` only has numbers and method names. No song titles, no artists, no IDs of any kind, and no dates, only how many days it covers. You can open it and look before you decide whether to post it.
 
-For how to submit it, see [Contributing](../CONTRIBUTING.md).
+For how to submit it, see [Contributing](CONTRIBUTING.md).

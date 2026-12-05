@@ -1,6 +1,6 @@
 # 취향 메서드
 
-[English](../taste.md) · [简体中文](../zh-Hans/taste.md) · [繁體中文](../zh-Hant/taste.md) · [日本語](../ja/taste.md) · 한국어
+[日本語](../ja/taste.md) · [简体中文](../zh-Hans/taste.md) · [English](../en/taste.md) · [繁體中文](../zh-Hant/taste.md) · 한국어
 
 "취향 메서드"는 곡에 점수를 매기는 함수입니다. 어느 시점까지의 청취 기록과 곡 목록을 넘기면, 각 곡을 들을 가능성이 얼마나 되는지 돌려줍니다.
 

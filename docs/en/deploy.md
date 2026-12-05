@@ -1,6 +1,6 @@
 # Optional deployments
 
-English · [简体中文](zh-Hans/deploy.md) · [繁體中文](zh-Hant/deploy.md) · [日本語](ja/deploy.md) · [한국어](ko/deploy.md)
+[日本語](../ja/deploy.md) · [简体中文](../zh-Hans/deploy.md) · English · [繁體中文](../zh-Hant/deploy.md) · [한국어](../ko/deploy.md)
 
 Nothing here is required. The radio runs on your Mac alone.
 
@@ -64,4 +64,4 @@ The snapshot is encrypted, but it's still your listening history.
 - Before you run `push-bundle.sh`, set the environment variable `RADIO_DATA_REMOTE` to that private repo's URL. If it isn't set, the script refuses to run.
 - Point `GITHUB_REPO` in `deploy/cloud-cron/wrangler.jsonc` at the same private repo. The three secrets (`RADIO_DB_KEY`, `APPLEMUSIC_USER_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`) go in that repo's Secrets.
 
-For what each file does, see [deploy/README.md](../deploy/README.md).
+For what each file does, see [deploy/README.md](../../deploy/README.md).

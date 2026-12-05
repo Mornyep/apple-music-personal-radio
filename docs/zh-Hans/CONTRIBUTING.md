@@ -1,6 +1,6 @@
 # 参与贡献
 
-[English](../../CONTRIBUTING.md) · 简体中文 · [繁體中文](../zh-Hant/CONTRIBUTING.md) · [日本語](../ja/CONTRIBUTING.md) · [한국어](../ko/CONTRIBUTING.md)
+[日本語](../ja/CONTRIBUTING.md) · 简体中文 · [English](../en/CONTRIBUTING.md) · [繁體中文](../zh-Hant/CONTRIBUTING.md) · [한국어](../ko/CONTRIBUTING.md)
 
 谢谢你愿意花时间。这是一个人维护的项目，我回复可能不快，但每个 PR 和 issue 都会看。可以用中文、日语、韩语或英语写。
 

@@ -1,6 +1,6 @@
 # 口味方法
 
-[English](../taste.md) · [简体中文](../zh-Hans/taste.md) · 繁體中文 · [日本語](../ja/taste.md) · [한국어](../ko/taste.md)
+[日本語](../ja/taste.md) · [简体中文](../zh-Hans/taste.md) · [English](../en/taste.md) · 繁體中文 · [한국어](../ko/taste.md)
 
 「口味方法」是一個幫歌評分的函式：給它你到某個時間點為止的聽歌紀錄和一批歌，它會說出每首歌你有多大機會去聽。
 

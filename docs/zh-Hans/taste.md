@@ -1,6 +1,6 @@
 # 口味方法
 
-[English](../taste.md) · 简体中文 · [繁體中文](../zh-Hant/taste.md) · [日本語](../ja/taste.md) · [한국어](../ko/taste.md)
+[日本語](../ja/taste.md) · 简体中文 · [English](../en/taste.md) · [繁體中文](../zh-Hant/taste.md) · [한국어](../ko/taste.md)
 
 "口味方法"是一个给歌打分的函数：给它你到某一刻为止的听歌记录和一批歌，它说出每首歌你有多大可能会听。
 

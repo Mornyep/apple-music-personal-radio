@@ -1,6 +1,6 @@
 # 선택 배포
 
-[English](../deploy.md) · [简体中文](../zh-Hans/deploy.md) · [繁體中文](../zh-Hant/deploy.md) · [日本語](../ja/deploy.md) · 한국어
+[日本語](../ja/deploy.md) · [简体中文](../zh-Hans/deploy.md) · [English](../en/deploy.md) · [繁體中文](../zh-Hant/deploy.md) · 한국어
 
 여기 있는 것은 모두 필수가 아닙니다. 라디오 자체는 Mac만 있으면 돌아갑니다.
 

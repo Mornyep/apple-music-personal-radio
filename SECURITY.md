@@ -8,6 +8,7 @@ Please report security issues privately via this repository's GitHub Security Ad
 
 This is a **local** stdio MCP server. It talks to Apple Music on your behalf and holds the credentials needed to do so. Nothing is sent anywhere except Apple's own endpoints (`amp-api.music.apple.com`, `api.music.apple.com`, `music.apple.com`) and, for catalog resolution, the public iTunes Search API.
 
+- **In this fork, on macOS, tokens are kept in the login Keychain** (`auth._keyring_ok`); the `0600` files described below are the fallback and what other systems use.
 - **Tokens** (the Apple Developer token, your `media-user-token`, and the harvested web-player token) are stored by default in **`0600` files** under `~/.config/applemusic-mcp/` — readable only by you, and reliable across the separate CLI and server processes. On Windows the **OS keychain** (Credential Locker) is used instead, chosen automatically by platform rather than by a setting; elsewhere the `0600` files are used, because the keychain's per-process access policy can prompt or fail when the CLI writes a token and the server reads it. Either way a secret lives in exactly one place at a time.
 - **Token files and the generated `auth.html`** are created `0600` atomically (no world-readable window). The config directory and the browser profile directory (`~/.applemusic-mcp/chrome`, which holds your signed-in session) are `0700`.
 - **Your `.p8` signing key** (Apple Developer path only) stays where you put it; it is never copied into the keychain. `reset` does **not** delete it.

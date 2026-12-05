@@ -1,6 +1,6 @@
 # 기여 안내
 
-[English](../../CONTRIBUTING.md) · [简体中文](../zh-Hans/CONTRIBUTING.md) · [繁體中文](../zh-Hant/CONTRIBUTING.md) · [日本語](../ja/CONTRIBUTING.md) · 한국어
+[日本語](../ja/CONTRIBUTING.md) · [简体中文](../zh-Hans/CONTRIBUTING.md) · [English](../en/CONTRIBUTING.md) · [繁體中文](../zh-Hant/CONTRIBUTING.md) · 한국어
 
 시간을 내 주셔서 고맙습니다. 혼자 관리하는 프로젝트라 답장이 늦을 수 있지만, PR과 이슈는 하나도 빠짐없이 봅니다. 중국어, 일본어, 한국어, 영어 중 편한 언어로 쓰셔도 됩니다.
 

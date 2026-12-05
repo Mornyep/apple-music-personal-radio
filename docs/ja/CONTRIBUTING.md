@@ -1,6 +1,6 @@
 # コントリビュートについて
 
-[English](../../CONTRIBUTING.md) · [简体中文](../zh-Hans/CONTRIBUTING.md) · [繁體中文](../zh-Hant/CONTRIBUTING.md) · 日本語 · [한국어](../ko/CONTRIBUTING.md)
+日本語 · [简体中文](../zh-Hans/CONTRIBUTING.md) · [English](../en/CONTRIBUTING.md) · [繁體中文](../zh-Hant/CONTRIBUTING.md) · [한국어](../ko/CONTRIBUTING.md)
 
 時間を割いてくれてありがとうございます。一人でメンテナンスしているプロジェクトなので返事は遅くなるかもしれませんが、PR と issue はすべて目を通します。中国語、日本語、韓国語、英語のどれで書いてもかまいません。
 

@@ -5,7 +5,7 @@ your Mac through launchd (`apple-music-radio agent install …`).
 
 | Folder | What it is | Status |
 | --- | --- | --- |
-| [`remote-tunnel/`](remote-tunnel/) | A Cloudflare Worker that only relays requests, plus a Workers VPC binding and a Cloudflare Tunnel, so Claude on your phone or the web can reach `apple-music-radio remote serve` (OAuth, listening on 127.0.0.1 only) on your Mac. Steps in [docs/deploy.md](../docs/deploy.md). | Optional. Works, but Workers VPC is a Cloudflare beta, and Cloudflare can see the traffic in plain text. |
+| [`remote-tunnel/`](remote-tunnel/) | A Cloudflare Worker that only relays requests, plus a Workers VPC binding and a Cloudflare Tunnel, so Claude on your phone or the web can reach `apple-music-radio remote serve` (OAuth, listening on 127.0.0.1 only) on your Mac. Steps: [日本語](../docs/ja/deploy.md) · [简体中文](../docs/zh-Hans/deploy.md) · [English](../docs/en/deploy.md) · [繁體中文](../docs/zh-Hant/deploy.md) · [한국어](../docs/ko/deploy.md). | Optional. Works, but Workers VPC is a Cloudflare beta, and Cloudflare can see the traffic in plain text. |
 | [`cloud-cron/`](cloud-cron/) | A Cloudflare Cron Worker that starts `.github/workflows/radio-tick.yml` (`workflow_dispatch`) at show times. Its only secret is a fine-grained GitHub token limited to your private repository. | Experimental. |
 | [`cloud-snapshot/`](cloud-snapshot/) | `push-bundle.sh` seals the radio database and `config.toml` (AES-256-GCM, key in the keychain as `radio_cloud_key`) and force-pushes it as a single commit to the `data` branch of a private repository; a launchd template runs it before each show; `compare-shadow.py` compares the cloud's drafts with what the Mac published. | Experimental. |
 
