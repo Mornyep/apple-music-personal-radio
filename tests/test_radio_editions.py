@@ -80,7 +80,7 @@ def test_config_file_is_created_then_respected(tmp_path):
     assert loaded["themes"]["commute"]["tracks"] == 12
     assert loaded["anniversaries"] == [{"date": "03-14", "name": "纪念日"}]
     config.set_mode("live", file)
-    assert config.load(file)["mode"] == "live" and "通勤电台" in file.read_text()
+    assert config.load(file)["mode"] == "live" and "通勤电台" in file.read_text(encoding="utf-8")
     config.set_mode("trial", file)
     assert config.load(file)["mode"] == "trial"
 
