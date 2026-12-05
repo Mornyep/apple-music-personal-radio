@@ -40,7 +40,7 @@
 ```bash
 git clone https://github.com/Mornyep/apple-music-personal-radio.git apple-music-radio
 cd apple-music-radio
-uv sync            # 或：python -m venv .venv && .venv/bin/pip install -e .
+uv sync            # 需要 Python 3.11 以上。或：python -m venv .venv && .venv/bin/pip install -e .
 ```
 
 1. 在 Safari 里打开 music.apple.com 并登录，然后读取会话（令牌存进钥匙串）：
