@@ -1,0 +1,26 @@
+# Three daily shows with the DJ writing in English.
+# Copy what you want into ~/Library/Application Support/apple-music-radio/config.toml
+# (top-level keys such as `language` go above the first [table]).
+
+language = "en"
+
+[themes.commute]
+program = "Morning Run"
+refresh = "07:00"
+tracks = 20
+scene = "Leaving home, on the way to work. Just awake; ease into the day."
+voice = "Clear and light, few words, like a friend who already had coffee."
+
+[themes.lunch]
+program = "Lunch Break"
+refresh = "12:00"
+tracks = 15
+scene = "A break around lunch. Fine to wander; a good time to try something different."
+voice = "Loose and chatty, one dry joke at most."
+
+[themes.night]
+program = "Late Hours"
+refresh = "21:30"
+tracks = 25
+scene = "Back in your own time until sleep. The volume goes down as it goes."
+voice = "Quiet, short sentences. No sentimentality, no advice."
