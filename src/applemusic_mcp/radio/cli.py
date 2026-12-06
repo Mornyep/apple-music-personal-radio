@@ -21,7 +21,10 @@
     apple-music-radio import-history PATH [--dry-run]   Apple privacy export
     apple-music-radio login                   re-read the session from a signed-in Safari
     apple-music-radio agent print|install|uninstall|status [--name tick|dj]
-    apple-music-radio taste list|eval [--methods a,b] [--out FILE] [--db PATH] [--vectors FILE]   taste methods
+    apple-music-radio taste list|eval [--methods a,b] [--out FILE] [--db PATH]
+                      [--vectors FILE]        taste methods
+    apple-music-radio discovery report [--out FILE] [--db PATH]
+                                              songs from outside the library, by route
 
 Only ``setup-playlists`` and, in live mode, ``dj-tick`` / ``edition`` write to the
 Apple Music account — and only to the radio's own playlists.
@@ -365,6 +368,25 @@ def taste_command(args, emit) -> int:
     return 0
 
 
+def discovery_command(args, emit) -> int:
+    """``discovery report``: what became of the songs from outside the library, by
+    the route they came in on. Read-only, and numbers only (radio/discovery.py)."""
+    from . import discovery
+    from .store import DB_NAME
+    from .taste.readonly import DatabaseNotFound, ReadOnlyStore
+
+    try:
+        store = ReadOnlyStore(Path(args.db) if args.db else default_dir() / DB_NAME)
+    except DatabaseNotFound:
+        emit({"status": "error", "code": "DATABASE_NOT_FOUND"})
+        return 1
+    result = discovery.summary(store)
+    if args.out:
+        Path(args.out).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    emit(result)
+    return 0
+
+
 def main(argv=None) -> int:
     if sys.platform == "win32":  # a Windows console is rarely UTF-8; the radio prints Chinese
         for stream in (sys.stdout, sys.stderr):
@@ -432,6 +454,10 @@ def main(argv=None) -> int:
     p_agent = sub.add_parser("agent")
     p_agent.add_argument("action", choices=["print", "install", "uninstall", "status"])
     p_agent.add_argument("--name", choices=sorted(AGENTS), default="tick")
+    p_found = sub.add_parser("discovery", help="songs from outside the library, by route")
+    p_found.add_argument("action", choices=["report"])
+    p_found.add_argument("--out", default="", help="also write the report to this file")
+    p_found.add_argument("--db", default="", help="database to read (opened read-only)")
     p_taste = sub.add_parser("taste", help="taste methods: list them, or replay the editions")
     p_taste.add_argument("action", choices=["list", "eval"])
     p_taste.add_argument("--methods", default="", help="comma-separated names (default: all)")
@@ -463,6 +489,8 @@ def main(argv=None) -> int:
         return 0
     if args.command == "taste":  # before Store(): an evaluation must not create or migrate
         return taste_command(args, emit)
+    if args.command == "discovery":  # read-only as well
+        return discovery_command(args, emit)
 
     if args.command in ("cloud-key", "cloud-pack", "cloud-unpack"):
         from . import cloudsync

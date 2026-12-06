@@ -200,6 +200,7 @@ By default, only three things leave your Mac: requests to Apple Music; the brief
 ## Docs
 
 - [Taste methods](docs/en/taste.md): how to write one, measure it and read the report
+- [Finding new music](docs/en/discovery.md): where songs from outside your library come from, whether they stayed, and how to turn on Last.fm
 - [Contributing](docs/en/CONTRIBUTING.md)
 - [Optional deployments](docs/en/deploy.md): from your phone to your Mac at home; running in the cloud (experimental)
 - All commands: `apple-music-radio --help`

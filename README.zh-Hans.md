@@ -198,6 +198,7 @@ voice = "清醒、轻快、话不多。"
 ## 文档
 
 - [口味方法](docs/zh-Hans/taste.md)：怎么写，怎么测，报告怎么看
+- [发现新歌](docs/zh-Hans/discovery.md)：库外的歌从哪来、留没留下、怎么开 Last.fm
 - [参与贡献](docs/zh-Hans/CONTRIBUTING.md)
 - [可选的部署](docs/zh-Hans/deploy.md)：从手机连回家里的 Mac；云端运行（试验）
 - 全部命令：`apple-music-radio --help`

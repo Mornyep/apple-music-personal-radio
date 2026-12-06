@@ -239,7 +239,12 @@ def compact_songs(store: Store, songs: list, lately: Optional[dict] = None) -> l
 # songs by bucket ...
 BUCKET_CODES = {"current": "c", "steady": "s", "rediscover": "r", "fresh": "f", "other": "o"}
 # ... and those from outside the library by where they were found ("d?": no longer known).
-SOURCE_CODES = {"latest_release": "dn", "similar_artist": "ds", "artist_top": "dt"}
+SOURCE_CODES = {
+    "latest_release": "dn",
+    "similar_artist": "ds",
+    "artist_top": "dt",
+    "lastfm_similar": "dl",
+}
 
 
 def offer_codes(store: Store, told: dict) -> dict:

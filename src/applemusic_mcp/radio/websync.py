@@ -39,6 +39,7 @@ TASKS = (
     "library",
     "discovery",
     "enrich",
+    "lastfm",
 )
 INTERVALS = {
     "recent": 3600,
@@ -48,6 +49,7 @@ INTERVALS = {
     "library": 7 * 86400,
     "discovery": 86400,
     "enrich": 86400,
+    "lastfm": 86400,
 }
 BUDGETS = {
     "recent": 2,
@@ -57,6 +59,7 @@ BUDGETS = {
     "library": 60,
     "discovery": 48,
     "enrich": 6,
+    "lastfm": 32,
 }
 BACKFILL_BUDGET = 90
 RETRY_AFTER_FAILURE = 1800  # do not repeat a failing task more often than this
@@ -956,6 +959,20 @@ def sync_enrich(store: Store, client: WebClient, limit: int = 500) -> dict:
     return {"missing": len(missing), "resolved": resolve_catalog(store, client, missing)}
 
 
+def _lastfm_on() -> bool:
+    from . import lastfm
+
+    return lastfm.api_key() is not None
+
+
+def _lastfm(store: Store, client: WebClient) -> dict:
+    """Songs Last.fm lists as similar to the listener's favourites (``lastfm``).
+    Does nothing unless the owner has put a Last.fm API key in place."""
+    from . import lastfm
+
+    return lastfm.sync(store, client)
+
+
 # --- running and scheduling ---------------------------------------------------------
 
 _RUNNERS: dict[str, Callable] = {
@@ -966,6 +983,7 @@ _RUNNERS: dict[str, Callable] = {
     "library": sync_library,
     "discovery": sync_discovery,
     "enrich": sync_enrich,
+    "lastfm": lambda store, client, **options: _lastfm(store, client),
 }
 
 
@@ -1034,6 +1052,8 @@ def due_tasks(store: Store, now: Optional[str] = None) -> list:
         return ["recent"] if probed is None or now_s - probed >= SESSION_PROBE_INTERVAL else []
     due = []
     for task in TASKS:
+        if task == "lastfm" and not _lastfm_on():  # the owner has not turned it on
+            continue
         if task in last_ok and now_s - last_ok[task] < INTERVALS[task]:
             continue
         if task in last_try and now_s - last_try[task] < RETRY_AFTER_FAILURE:

@@ -27,7 +27,7 @@ ADVICE = [
     "now.focus 有内容时：先用 radio_library 搜听众的资料库，再用 radio_search 找库外的。",
     "pool 是参考，不是限制：可以用 radio_search / radio_tracks 自己找歌。",
     "pool 里库外的歌（discovery）在 source 里写了来历：常听歌手的新作、和他相近的歌手、"
-    "或常听歌手还没收的歌。可以用，但库外的歌不要只从这里拿。",
+    "常听歌手还没收的歌，或别的听众常和他喜欢的某首歌一起听的歌。可以用，但库外的歌不要只从这里拿。",
     "每期至少有一首库外的歌是你自己想到的：凭你对这位听众常听的歌手、作品和风格的了解，"
     "想到他多半会喜欢的歌或歌手，用 radio_search 确认曲库里有再用。想不到合适的就不硬加。",
     "他从没播放过的歌算新歌（pool 里带 new 的，库外的歌多半也是），每期最多 edition.new_limit 首"
@@ -450,8 +450,10 @@ def scene(
             "target_tracks": target,
             "track_range": [max(SCENE_TRACKS[0], target - 4), min(SCENE_TRACKS[1], target + 6)],
         },
-        "day": {**day_facts(day, config.get("anniversaries") or ()),
-                "weather": weather_for(store, config, day)},  # fmt: skip
+        "day": {
+            **day_facts(day, config.get("anniversaries") or ()),
+            "weather": weather_for(store, config, day),
+        },  # fmt: skip
         "now": _now(store, config, day),
         "rules": RULES[1:],
         "advice": [
@@ -465,7 +467,9 @@ def scene(
                     "从别处找来的歌没有这层保证，要用就少用几首。"
                 ]
                 if pace or energy
-                else [MEASURED_ADVICE] if "fact_meaning" in candidates else []
+                else [MEASURED_ADVICE]
+                if "fact_meaning" in candidates
+                else []
             ),
         ],
         "cover": {

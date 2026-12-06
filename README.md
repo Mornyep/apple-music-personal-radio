@@ -200,6 +200,7 @@ J-POP 中心の人、クラシックの人、ヒップホップの人。作者�
 ## ドキュメント
 
 - [好み推定メソッド](docs/ja/taste.md)：書き方、測り方、レポートの読み方
+- [新しい曲との出会い](docs/ja/discovery.md)：ライブラリの外の曲がどこから来るか、残ったかどうか、Last.fm の有効化
 - [コントリビュート](docs/ja/CONTRIBUTING.md)
 - [任意のデプロイ](docs/ja/deploy.md)：スマホから自宅の Mac へ／クラウド実行（試験中）
 - コマンド一覧：`apple-music-radio --help`

@@ -200,6 +200,7 @@ voice = "清爽、輕快、話不多。"
 ## 文件
 
 - [口味方法](docs/zh-Hant/taste.md)：怎麼寫、怎麼測、報告怎麼看
+- [發現新歌](docs/zh-Hant/discovery.md)：資料庫外的歌從哪來、留沒留下、怎麼開啟 Last.fm
 - [參與貢獻](docs/zh-Hant/CONTRIBUTING.md)
 - [選用的部署](docs/zh-Hant/deploy.md)：從手機連回家裡的 Mac；雲端執行（試驗）
 - 所有指令：`apple-music-radio --help`

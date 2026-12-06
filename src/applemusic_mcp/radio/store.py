@@ -313,6 +313,23 @@ MIGRATIONS: list[str] = [
         imported_at TEXT NOT NULL
     );
     """,
+    """
+    -- Every time a route outside the library named a song: the song by its title
+    -- and artist key, the catalog id it was found under (NULL: looked up, not in
+    -- the catalog), what it was similar to and how strongly. ``discovery_tracks``
+    -- keeps one route per song; this keeps all of them, and spares the catalog a
+    -- second lookup.
+    CREATE TABLE discovery_routes (
+        source TEXT NOT NULL,
+        match_key TEXT NOT NULL,
+        catalog_id TEXT,
+        seed TEXT,
+        score REAL,
+        first_seen TEXT NOT NULL,
+        last_seen TEXT NOT NULL,
+        PRIMARY KEY (source, match_key)
+    );
+    """,
 ]
 
 

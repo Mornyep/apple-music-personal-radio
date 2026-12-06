@@ -200,6 +200,7 @@ J-POP을 주로 듣는 분, 클래식을 듣는 분, 힙합을 듣는 분처럼 
 ## 문서
 
 - [취향 메서드](docs/ko/taste.md): 작성 방법, 측정 방법, 보고서 읽는 법
+- [새로운 음악 찾기](docs/ko/discovery.md): 보관함 밖의 곡이 어디서 오는지, 남았는지, Last.fm을 켜는 방법
 - [기여 안내](docs/ko/CONTRIBUTING.md)
 - [선택 배포](docs/ko/deploy.md): 휴대폰에서 집 Mac에 연결하기, 클라우드 실행(실험)
 - 전체 명령: `apple-music-radio --help`

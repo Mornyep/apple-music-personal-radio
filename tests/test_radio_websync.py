@@ -623,7 +623,8 @@ def test_run_task_rejects_unknown_task(store):
 
 
 def test_due_tasks_follow_intervals_and_failure_spacing(store):
-    assert websync.due_tasks(store, "2026-11-10T00:00:00Z") == list(websync.TASKS)
+    usual = [t for t in websync.TASKS if t != "lastfm"]  # off until the owner adds a key
+    assert websync.due_tasks(store, "2026-11-10T00:00:00Z") == usual
     with store.tx() as db:
         for task in websync.TASKS:
             db.execute(

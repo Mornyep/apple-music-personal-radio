@@ -31,7 +31,11 @@ SKIP_PRONE_MIN_SKIPS, SKIP_PRONE_RATE = 3, 0.5
 CIRCLE_SHARE = 0.5
 # Where a song from outside the library may come from. Songs that only Apple's
 # personal recommendations pointed at are not offered: the listener finds them poor.
-DISCOVERY_SOURCES = ("latest_release", "similar_artist", "artist_top")
+DISCOVERY_SOURCES = ("latest_release", "similar_artist", "artist_top", "lastfm_similar")
+# Share of the outside-the-library places kept for songs found through Last.fm, when
+# the owner has turned that on (``lastfm``). They are few next to the catalog's
+# own lists and would hardly ever be drawn otherwise; with none, nothing changes.
+LASTFM_SHARE = 0.25
 # Songs from outside the library that one album may put into a pool. Drawn track by
 # track, a fifteen-track game soundtrack took 6 or 7 of every show's 16 places on
 # 2026-12-04; at two, the 16 places are shared by at least eight albums.
@@ -184,8 +188,12 @@ def new_picks(tracks: list, count: int, seed: str) -> Optional[dict]:
         return None
     k = min(count, len(pool_ids))
     picks = random.Random(f"newpicks/{seed}").sample(sorted(pool_ids), k)
-    return {"picks": picks, "p": round(k / len(pool_ids), 4), "n": len(pool_ids),
-            "method": "uniform/v1"}
+    return {
+        "picks": picks,
+        "p": round(k / len(pool_ids), 4),
+        "n": len(pool_ids),
+        "method": "uniform/v1",
+    }
 
 
 def _note_heard(row, ids: set, keys: set) -> None:
@@ -393,7 +401,14 @@ def _discovery_sample(rng: random.Random, songs: list, want: int) -> list:
                 chosen.append(song)
 
     take([d for d in songs if d["source"] == "latest_release"], int(want * NEW_RELEASE_SHARE))
-    take([d for d in songs if d["source"] != "latest_release"], want)
+    heard_elsewhere = [d for d in songs if d["source"] == "lastfm_similar"]
+    if heard_elsewhere:
+        take(heard_elsewhere, len(chosen) + int(want * LASTFM_SHARE))
+    taken = {d["catalog_id"] for d in chosen}
+    take(
+        [d for d in songs if d["source"] != "latest_release" and d["catalog_id"] not in taken],
+        want,
+    )
     return chosen
 
 
