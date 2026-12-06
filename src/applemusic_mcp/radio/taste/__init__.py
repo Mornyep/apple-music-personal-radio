@@ -30,7 +30,9 @@ The contract:
   ``SongFacts`` (``plays``, ``skips``, ``loved``, ``in_library``,
   ``last_played``, ``heard``, ``ids``) for a song under any of its ids;
   ``snapshot.songs()`` gives the facts of every song known then (once per song);
-  ``snapshot.events()`` the dated play and skip events before then.
+  ``snapshot.events()`` the dated play and skip events before then;
+  ``snapshot.earlier(t)`` the same history cut at an earlier moment, for a
+  method that learns from what happened in between.
   ``candidates`` is a list of ``history.Song`` (``id``, ``name``, ``artist``,
   ``album``) — in an evaluation the songs of one edition, in their order; in the
   shadow the candidate pool. ``rng`` is a ``random.Random`` seeded by the caller.
@@ -55,7 +57,8 @@ new songs to the library).
 
 Built-in methods: ``play_count`` and ``artist_love_ratio`` (baselines),
 ``artist_beta`` / ``artist_beta_thompson`` (Beta-Binomial per artist; see
-``methods/artist.py``).
+``methods/artist.py``), ``logistic`` (a logistic regression fitted on the listener's
+own history; see ``methods/logistic.py``).
 
 Running an evaluation
 =====================

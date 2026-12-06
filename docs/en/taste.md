@@ -15,7 +15,7 @@ Right now these methods **don't take part in picking songs**. They only do two t
 
 `taste eval` replays every edition you've had. For each one it scores songs using only the data from before that edition was drafted, then checks whether you actually played them later. It only reads the database. It doesn't change anything and doesn't go online.
 
-Four methods are built in:
+Five methods are built in:
 
 | Name | What it does |
 |---|---|
@@ -23,6 +23,7 @@ Four methods are built in:
 | `artist_love_ratio` | Of this artist's other songs, the share you've loved |
 | `artist_beta` | Same as above, but when an artist has too few songs it doesn't trust that and leans toward the overall average |
 | `artist_beta_thompson` | `artist_beta` plus a little randomness, to give less-played artists a chance |
+| `logistic` | Learns weights from your own history: which of your songs you played in the last two weeks, described by plays, skips, loves, recency and the artist's other songs |
 
 ## Reading the report
 
@@ -66,6 +67,7 @@ What you can use:
 - `snapshot.facts(song)`: this song's numbers up to that moment: `plays`, `skips`, `loved`, `in_library` (whether it's in your library) and `last_played`
 - `snapshot.songs()`: all your songs up to that moment
 - `snapshot.events()`: every play and skip up to that moment
+- `snapshot.earlier(t)`: the same history cut at an earlier moment, for a method that learns from what happened in between
 - `candidates`: the songs to score. Each has an `id`, `name`, `artist` and `album`
 - `rng`: use it when you need randomness
 

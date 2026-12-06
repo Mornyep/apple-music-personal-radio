@@ -15,7 +15,7 @@
 
 `taste eval` 会把你过去每一期节目重放一遍：只用那一期出稿之前的数据给歌打分，再对照你后来实际听没听。它只读数据库，不改任何东西，也不联网。
 
-内置四个方法：
+内置五个方法：
 
 | 名字 | 做什么 |
 |---|---|
@@ -23,6 +23,7 @@
 | `artist_love_ratio` | 这个歌手的其他歌里，你喜欢的占多少 |
 | `artist_beta` | 同上，但歌手的歌太少时不轻信，往整体平均靠 |
 | `artist_beta_thompson` | 在 `artist_beta` 上加一点随机，给冷门歌手机会 |
+| `logistic` | 从你自己的记录里学权重：最近两周你播了哪些歌，用播放、跳过、喜欢、多久没听、同歌手其他歌这几样来解释 |
 
 ## 怎么读报告
 
@@ -66,6 +67,7 @@ def my_method(snapshot, candidates, rng):
 - `snapshot.facts(song)`：这首歌到那一刻为止的 `plays`（播放）、`skips`（跳过）、`loved`（喜欢）、`in_library`（在不在资料库）、`last_played`（上次播放）
 - `snapshot.songs()`：到那一刻为止你所有的歌
 - `snapshot.events()`：到那一刻为止每一次播放和跳过
+- `snapshot.earlier(t)`：同一份记录在更早的时刻切一刀，给要从这段时间里学东西的方法用
 - `candidates`：要打分的歌，每首有 `id`、`name`、`artist`、`album`
 - `rng`：需要随机时用它
 

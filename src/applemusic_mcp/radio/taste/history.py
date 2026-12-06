@@ -380,6 +380,14 @@ class Snapshot:
     as_of: str
     _songs: Optional[list] = field(default=None, repr=False)
 
+    def earlier(self, moment: str) -> "Snapshot":
+        """The same history cut at an earlier ``moment`` — for a method that learns
+        from what happened between then and ``as_of``. A later moment is refused:
+        that would show what this snapshot hides."""
+        if not isinstance(moment, str) or moment > self.as_of:
+            raise ValueError("a snapshot can only be cut earlier")
+        return Snapshot(self.history, moment)
+
     def facts(self, song: Song) -> SongFacts:
         """What was known about ``song`` at ``as_of``, under any of its ids."""
         return self.history._facts(self.history._ids(song), self.as_of, song)
