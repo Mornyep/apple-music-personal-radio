@@ -249,9 +249,11 @@ def evaluate(
     seed: str = "taste-eval",
     resamples: int = RESAMPLES,
     history: Optional[History] = None,
+    options: Optional[dict] = None,
 ) -> dict:
     """The report (see the module text). ``methods``: registered names, all of them
-    when None. ``store`` is only read."""
+    when None. ``options``: keyword arguments for a method, by its name (such as
+    ``{"embedding_knn": {"vectors": {...}}}``). ``store`` is only read."""
     methods = list(dict.fromkeys(methods or registry.names()))
     for name in methods:
         registry.get(name)  # an unknown name fails before any work is done
@@ -269,7 +271,8 @@ def evaluate(
                 continue
             rng = random.Random(f"{seed}/{name}/{case.edition}")
             try:
-                values = _scores(registry.get(name), snapshot, case.songs, rng)
+                method = registry.get(name, **(options or {}).get(name, {}))
+                values = _scores(method, snapshot, case.songs, rng)
             except Exception as exc:  # one method failing does not stop the others
                 errors[name] = _code(exc)
                 continue

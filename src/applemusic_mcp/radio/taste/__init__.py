@@ -28,7 +28,8 @@ The contract:
 * **Input.** ``snapshot`` is the history cut at one moment (``history.Snapshot``):
   ``snapshot.as_of`` is that moment; ``snapshot.facts(song)`` gives a
   ``SongFacts`` (``plays``, ``skips``, ``loved``, ``in_library``,
-  ``last_played``, ``heard``, ``ids``) for a song under any of its ids;
+  ``last_played``, ``heard``, ``ids``, and ``genre`` / ``year`` when known) for
+  a song under any of its ids;
   ``snapshot.songs()`` gives the facts of every song known then (once per song);
   ``snapshot.events()`` the dated play and skip events before then;
   ``snapshot.earlier(t)`` the same history cut at an earlier moment, for a
@@ -59,6 +60,14 @@ Built-in methods: ``play_count`` and ``artist_love_ratio`` (baselines),
 ``artist_beta`` / ``artist_beta_thompson`` (Beta-Binomial per artist; see
 ``methods/artist.py``), ``logistic`` (a logistic regression fitted on the listener's
 own history; see ``methods/logistic.py``).
+
+Written, tested, and in need of far more data than one listener's month or two —
+without it their scores cannot be trusted (each module's text says what it needs
+and where help is welcome): ``logistic_content`` (``logistic`` with genre and
+decade), ``boosted_trees`` (``methods/boosted.py``), ``time_of_day``
+(``methods/context.py``), ``markov`` (``methods/sequence.py``),
+``cooccurrence_cf`` and ``embedding_knn`` (``methods/neighbours.py``), ``linucb``
+(``methods/bandit.py``).
 
 Running an evaluation
 =====================

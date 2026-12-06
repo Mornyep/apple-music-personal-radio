@@ -21,7 +21,7 @@
     apple-music-radio import-history PATH [--dry-run]   Apple privacy export
     apple-music-radio login                   re-read the session from a signed-in Safari
     apple-music-radio agent print|install|uninstall|status [--name tick|dj]
-    apple-music-radio taste list|eval [--methods a,b] [--out FILE] [--db PATH]   taste methods
+    apple-music-radio taste list|eval [--methods a,b] [--out FILE] [--db PATH] [--vectors FILE]   taste methods
 
 Only ``setup-playlists`` and, in live mode, ``dj-tick`` / ``edition`` write to the
 Apple Music account — and only to the radio's own playlists.
@@ -347,8 +347,18 @@ def taste_command(args, emit) -> int:
     except DatabaseNotFound:
         emit({"status": "error", "code": "DATABASE_NOT_FOUND"})
         return 1
+    options = {}
+    if args.vectors:  # read here: a method itself never opens a file
+        try:
+            vectors = json.loads(Path(args.vectors).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            vectors = None
+        if not isinstance(vectors, dict):
+            emit({"status": "error", "code": "VECTORS_UNREADABLE"})
+            return 2
+        options["embedding_knn"] = {"vectors": vectors}
     resamples = args.resamples or evaluate.RESAMPLES
-    result = evaluate.evaluate(store, wanted or None, resamples=resamples)
+    result = evaluate.evaluate(store, wanted or None, resamples=resamples, options=options)
     if args.out:
         Path(args.out).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     emit(result)
@@ -427,6 +437,9 @@ def main(argv=None) -> int:
     p_taste.add_argument("--methods", default="", help="comma-separated names (default: all)")
     p_taste.add_argument("--out", default="", help="also write the report to this file")
     p_taste.add_argument("--db", default="", help="database to read (opened read-only)")
+    p_taste.add_argument(
+        "--vectors", default="", help='JSON {"song id": [numbers]} for embedding_knn'
+    )
     p_taste.add_argument("--resamples", type=int, default=0, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
 
@@ -479,8 +492,13 @@ def main(argv=None) -> int:
             return 0
         key = os.environ.get("RADIO_DB_KEY", "")
         try:
-            emit({"written": cloudsync.unpack(Path(args.bundle).read_bytes(), key,
-                                              Path(args.target))})
+            emit(
+                {
+                    "written": cloudsync.unpack(
+                        Path(args.bundle).read_bytes(), key, Path(args.target)
+                    )
+                }
+            )
         except cloudsync.BundleError as exc:
             print(f"bundle: {exc}", file=sys.stderr)
             return 1
@@ -492,8 +510,9 @@ def main(argv=None) -> int:
         settings = config.load()
         day = dt.date.fromisoformat(args.date) if args.date else dt.date.today()
         outcome = dj.produce(store, settings, args.theme, day, origin="shadow")
-        result = {k: outcome[k] for k in ("status", "code", "edition_id", "attempt")
-                  if k in outcome}
+        result = {
+            k: outcome[k] for k in ("status", "code", "edition_id", "attempt") if k in outcome
+        }
         if outcome.get("edition_id"):
             with store.read() as db:
                 row = db.execute(
@@ -501,10 +520,22 @@ def main(argv=None) -> int:
                     (outcome["edition_id"],),
                 ).fetchone()
             info = json.loads(row[2] or "{}")
-            result.update(title=row[0], track_ids=json.loads(row[1] or "[]"),
-                          run={k: info.get(k) for k in ("models", "turns", "seconds",
-                                                        "brief_chars", "warnings", "minutes",
-                                                        "new_picks")})
+            result.update(
+                title=row[0],
+                track_ids=json.loads(row[1] or "[]"),
+                run={
+                    k: info.get(k)
+                    for k in (
+                        "models",
+                        "turns",
+                        "seconds",
+                        "brief_chars",
+                        "warnings",
+                        "minutes",
+                        "new_picks",
+                    )
+                },
+            )
         with store.read() as db:  # why earlier drafts of this run were sent back (codes only)
             rejected = db.execute(
                 "SELECT detail FROM dj_runs WHERE theme=? AND edition_date=? AND outcome='rejected'",

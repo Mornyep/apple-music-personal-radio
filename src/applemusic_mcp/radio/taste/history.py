@@ -35,6 +35,7 @@ Nothing here writes, and ``History.load`` only reads.
 from __future__ import annotations
 
 import bisect
+import json
 from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Iterable, Optional, Sequence
@@ -48,12 +49,16 @@ COUNTER_SOURCE = "mac_delta"  # events that are changes of Music.app's own count
 @dataclass(frozen=True)
 class Song:
     """A song to be scored, or one the history knows. ``id`` is a catalog id (or
-    ``pid:…`` / ``key:…``, see the module text)."""
+    ``pid:…`` / ``key:…``, see the module text). ``genre`` is its first genre that
+    says something (not "Music"), ``year`` the year it came out; both as Apple
+    Music or Music.app gives them, ``None`` when unknown."""
 
     id: str
     name: Optional[str] = None
     artist: Optional[str] = None
     album: Optional[str] = None
+    genre: Optional[str] = None
+    year: Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -129,6 +134,8 @@ class SongFacts:
     in_library: bool
     last_played: Optional[str]
     ids: tuple = ()
+    genre: Optional[str] = None
+    year: Optional[int] = None
 
     @property
     def heard(self) -> bool:
@@ -141,6 +148,36 @@ def _truthy(value) -> bool:
 
 def _day(stamp: str) -> str:
     return stamp[:10]
+
+
+_GENERIC_GENRES = {"music", "ミュージック", "音乐", "音樂", "음악"}
+
+
+def _genre(value) -> Optional[str]:
+    """The first genre that says something, from a JSON list (the catalog) or one
+    name (Music.app)."""
+    if not value:
+        return None
+    names = [value]
+    if isinstance(value, str) and value.lstrip().startswith("["):
+        try:
+            names = json.loads(value)
+        except ValueError:
+            return None
+    for name in names if isinstance(names, list) else []:
+        if isinstance(name, str) and name.strip() and name.strip().lower() not in _GENERIC_GENRES:
+            return name.strip()
+    return None
+
+
+def _year(value) -> Optional[int]:
+    """A year from ``2006-02-15`` or ``2006``; ``None`` for anything else (Music.app
+    writes 0 for unknown)."""
+    try:
+        year = int(str(value)[:4])
+    except (TypeError, ValueError):
+        return None
+    return year if 1000 <= year <= 9999 else None
 
 
 class History:
@@ -220,20 +257,25 @@ class History:
                 return None
 
             names: dict = {}
-            for r in db.execute("SELECT catalog_id, name, artist, album FROM catalog_tracks"):
-                names[str(r[0])] = Song(str(r[0]), r[1], r[2], r[3])
             for r in db.execute(
-                "SELECT catalog_id, name, artist, album FROM library_songs "
+                "SELECT catalog_id, name, artist, album, genres, release_date FROM catalog_tracks"
+            ):
+                names[str(r[0])] = Song(str(r[0]), r[1], r[2], r[3], _genre(r[4]), _year(r[5]))
+            for r in db.execute(
+                "SELECT catalog_id, name, artist, album, genres, release_date FROM library_songs "
                 "WHERE catalog_id IS NOT NULL"
             ):
-                names.setdefault(str(r[0]), Song(str(r[0]), r[1], r[2], r[3]))
+                names.setdefault(
+                    str(r[0]), Song(str(r[0]), r[1], r[2], r[3], _genre(r[4]), _year(r[5]))
+                )
             tracks = []
             for r in db.execute(
                 "SELECT persistent_id, name, artist, album, played_count, skipped_count, "
-                "favorited, first_seen, date_added, removed_at, played_date FROM local_tracks"
+                "favorited, first_seen, date_added, removed_at, played_date, genre, year "
+                "FROM local_tracks"
             ):
                 sid = song_of(r[0])
-                names.setdefault(sid, Song(sid, r[1], r[2], r[3]))
+                names.setdefault(sid, Song(sid, r[1], r[2], r[3], _genre(r[11]), _year(r[12])))
                 tracks.append(
                     Track(
                         id=r[0], song=sid, plays=int(r[4] or 0), skips=int(r[5] or 0),
@@ -358,7 +400,17 @@ class History:
             in_library=in_library,
             last_played=last,
             ids=tuple(sorted(ids)),
+            genre=label.genre or self._first(ids, "genre"),
+            year=label.year or self._first(ids, "year"),
         )
+
+    def _first(self, ids: set, what: str):
+        """``genre`` or ``year`` from whichever of a song's ids has one."""
+        for sid in sorted(ids):
+            value = getattr(self.songs.get(sid), what, None)
+            if value:
+                return value
+        return None
 
 
 def _begun(track: Track) -> str:
